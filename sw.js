@@ -1,6 +1,6 @@
 /* Familjeportalen service worker 1.0: lagrar appen offline och visar notiser som beskriver ärendet.
    Servern skickar bara en tom signal. Telefonen hämtar posten själv och avkrypterar den här lokalt. */
-const V='fp-1.2';
+const V='fp-1.3';
 const GN={"spinner": "Fidgetspinnern", "tapp": "Tryck så fort du kan", "bubblor": "Poppa bubblorna", "skaka": "Skaka mobilen", "balans": "Håll balansen", "reaktion": "Reaktionstid", "exakt": "Stoppa på 10 sekunder", "simon": "Följ mönstret", "fanga": "Fånga stjärnorna", "rakna": "Huvudräkning", "memory": "Memory", "prickar": "Räkna prickarna", "stader": "Huvudstäder", "sudoku": "Mini-sudoku", "siffer": "Sifferminne"};
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL).catch(()=>{})).then(()=>self.skipWaiting()))});
@@ -30,15 +30,19 @@ function describe(m,pl,id,known){
   return{t:'Listor',b:isKnown?nm+' har ändrat listan "'+o.t+'"':nm+' har delat listan "'+o.t+'" med dig',tab}}
  return null}
 async function show(title,body,tag,tab){return self.registration.showNotification(title,{body,tag,icon:'icon-192.png',badge:'icon-192.png',data:{tab}})}
+const hlDaySw=rt=>{const[h,m]=(rt||'03:00').split(':').map(Number);const d=new Date(Date.now()-((h||0)*60+(m||0))*60000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function hlUpd(o,id,frm){const L=(await iget('hls'))||[],i=L.findIndex(x=>x.id===o.id);if(!o.hl){if(i>=0)L.splice(i,1)}else{const e={id:o.id,t:o.t,own:o.owner===id.uid,on:(id.people&&id.people[o.owner]&&id.people[o.owner].n)||'Någon',rt:o.hl.rt||'03:00',it:(o.items||[]).map(x=>[x.id,x.dd||''])};if(i>=0)L[i]=e;else L.push(e)}await iset('hls',L)}
 async function onPush(){
  let shown=0;const now=Date.now();
  const rem=(await iget('rem'))||[],done=(await iget('remDone'))||{};
- for(const r of rem){const k=r.id+'@'+r.t;if(r.t<=now+30000&&r.t>now-3600000&&!done[k]){done[k]=1;const w=r.m>=1440?'om '+r.m/1440+' dag':r.m>=60?'om '+r.m/60+' tim':r.m?'om '+r.m+' min':'nu';await show('Påminnelse',r.title+', '+w,k,'kal');shown++}}
+ const hls=(await iget('hls'))||[];
+ for(const r of rem){const k=r.id+'@'+r.t;if(r.hl&&r.t<=now+30000&&r.t>now-3600000&&!done[k]){done[k]=1;const h=hls.find(x=>x.id===r.hl);if(h){const day=hlDaySw(h.rt),left=h.it.filter(x=>x[1]!==day).length;if(left>0){await show('Hjälplista',r.k==='h'?h.on+'s "'+h.t+'" är inte klar: '+left+(left===1?' punkt':' punkter')+' kvar':h.t+': '+left+(left===1?' punkt':' punkter')+' kvar',k,'list');shown++}}continue}
+  if(r.t<=now+30000&&r.t>now-3600000&&!done[k]){done[k]=1;const w=r.m>=1440?'om '+r.m/1440+' dag':r.m>=60?'om '+r.m/60+' tim':r.m?'om '+r.m+' min':'nu';await show('Påminnelse',r.title+', '+w,k,'kal');shown++}}
  Object.keys(done).forEach(k=>{if(+k.split('@')[1]<now-86400000*3)delete done[k]});await iset('remDone',done);
  const id=await iget('id');
  if(id&&id.api){try{const known=(await iget('known'))||{e:[],l:[],c:[]};let since=await iget('nsince');if(since==null)since=0;
   const r=await fetch(id.api+'/api/box?since='+since,{headers:{'X-Uid':id.uid,'X-Auth':id.auth}});
-  if(r.ok){const j=await r.json(),out=[];for(const m of j.msgs){since=Math.max(since,m.seq);try{let pl;if(m.body[0]==='P')pl=JSON.parse(new TextDecoder().decode(ub64u(m.body.slice(1))));else pl=await dec(id,m.frm,m.body);if(!pl)continue;const d=describe(m,pl,id,known);if(d)out.push({...d,seq:m.seq})}catch(e){}}
+  if(r.ok){const j=await r.json(),out=[];for(const m of j.msgs){since=Math.max(since,m.seq);try{let pl;if(m.body[0]==='P')pl=JSON.parse(new TextDecoder().decode(ub64u(m.body.slice(1))));else pl=await dec(id,m.frm,m.body);if(!pl)continue;if(m.kind==='obj'&&pl.t==='l'&&pl.o&&!pl.rm)await hlUpd(pl.o,id,m.frm);const d=describe(m,pl,id,known);if(d)out.push({...d,seq:m.seq})}catch(e){}}
    await iset('nsince',since);
    if(out.length>3){await show('Familjeportalen',out.length+' nyheter: '+out.slice(0,3).map(x=>x.b).join(' · '),'many',out[0].tab);shown++}else for(const x of out){await show(x.t,x.b,'m'+x.seq,x.tab);shown++}}}catch(e){}}
  if(!shown){const cl=await self.clients.matchAll({type:'window'});if(!cl.some(c=>c.visibilityState==='visible'))await show('Familjeportalen','Du har nytt i appen','generic','kal')}}

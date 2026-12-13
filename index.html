@@ -94,6 +94,11 @@ input[type=checkbox].cbx:checked::after{content:'✓';font:20px var(--hand);line
 .hs{overflow-x:auto;white-space:nowrap;padding-bottom:4px;-webkit-overflow-scrolling:touch}.hs .chip{margin-right:6px}
 .tab{font-size:12px}
 
+.pband{border:2px solid;border-radius:9px 7px 10px 7px/7px 10px 7px 9px;padding:3px 10px;margin-bottom:6px;font:17px var(--hand);cursor:pointer;color:var(--ink)}
+.mc{position:relative;overflow:hidden}.mc .pn{font:10px var(--hand);line-height:1;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:clip}
+.mc .pb{display:flex;gap:2px;position:absolute;left:3px;right:3px;bottom:2px}.mc .pb i{flex:1;height:4px;border-radius:2px;display:block}
+.mc.pk{outline:3px solid var(--ink)}
+
 @keyframes inR{from{transform:translateX(36px);opacity:0}to{transform:none;opacity:1}}@keyframes inL{from{transform:translateX(-36px);opacity:0}to{transform:none;opacity:1}}
 #lock{padding:12px;position:fixed;inset:0;z-index:100;background:var(--paper);display:none;align-items:center;justify-content:center;overflow:auto}
 </style></head><body><div id="root"></div><div id="sheetbg"></div><div id="sheet" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div><div id="over"></div><div id="lock"></div>
@@ -2397,7 +2402,7 @@ var qrcode = function() {
 }));
 </script>
 <script>'use strict';
-const VER='1.1';
+const VER='1.2';
 const API_DEFAULT='https://familjeportalen.skyttegrupp-ec.workers.dev';
 const APP_URL_DEFAULT='https://ryberg-hv.github.io/familjeportalen/';
 const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
@@ -2426,7 +2431,7 @@ const ico=(n,s)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const LOGO='<svg class="logo" viewBox="0 0 240 240" aria-hidden="true"><defs><path id="hrt" d="M0 17C-26-2-22-26 0-12C22-26 26-2 0 17Z"/></defs><g stroke="#2B3A4A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="224" height="224" rx="54" fill="#FBF7F0"/><path d="M42 118L120 50 198 119 193 200Q120 210 47 201Z" fill="#A8DDB5"/><path d="M34 122L120 44 206 123" fill="none" stroke-width="8"/><use href="#hrt" transform="translate(103 144) rotate(-18) scale(1.45)" fill="#F26B5E"/><use href="#hrt" transform="translate(140 158) rotate(18) scale(1.45)" fill="#8EC5FC"/></g></svg>';
 /* ---------- lagring ---------- */
 let DB=null;const LSK='fp_db_v1';
-const newDB=()=>({v:1,me:null,pin:null,set:{lock:true,api:'',app:'',push:false,sort:'namn'},people:{},groups:[],pend:{},sent:{},ev:[],ls:[],ml:[],rec:[],pan:{items:[]},chal:[],out:[],since:0,reg:false,shown:{}});
+const newDB=()=>({v:1,me:null,pin:null,set:{lock:true,api:'',app:'',push:false,sort:'namn'},people:{},groups:[],pend:{},sent:{},ev:[],ls:[],ml:[],pr:[],rec:[],pan:{items:[]},chal:[],out:[],since:0,reg:false,shown:{}});
 function loadDB(){try{DB=JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){DB=null}if(DB){const n=newDB();Object.keys(n).forEach(k=>{if(DB[k]===undefined)DB[k]=n[k]});Object.keys(n.set).forEach(k=>{if(DB.set[k]===undefined)DB.set[k]=n.set[k]})}}
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,150)};
 function saveNow(){clearTimeout(saveT);try{localStorage.setItem(LSK,JSON.stringify(DB))}catch(e){toast('Lagringen är full. Ta bort filer eller gammal data.')}}
@@ -2490,7 +2495,7 @@ async function handleMsg(m){
  if(m.kind==='chal')return inChal(f,pl);
 }
 /* ---------- delade objekt: händelser (e), listor (l) ---------- */
-const colOf=t=>t==='e'?DB.ev:t==='m'?DB.ml:DB.ls;
+const colOf=t=>t==='e'?DB.ev:t==='m'?DB.ml:t==='p'?DB.pr:DB.ls;
 const permOf=(o,u)=>{u=u||me();if(o.owner===u)return'o';const s=(o.sh||[]).find(x=>x.u===u);return s?s.p:''};
 const canEdit=o=>{const p=permOf(o);return p==='o'||p==='r'};
 const canCmt=o=>{const p=permOf(o);return p==='o'||p==='r'||p==='k'};
@@ -2549,7 +2554,7 @@ async function scanQR(cb){
   (async function loop(){while(!stop){if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);let txt='';try{if(bd){const r=await bd.detect(c);if(r.length)txt=r[0].rawValue}else{const im=x.getImageData(0,0,c.width,c.height),r=jsQR(im.data,im.width,im.height);if(r)txt=r.data}}catch(e){}if(txt&&parseLink(txt)){fin(txt);return}}await sleep(180)}})()}
  catch(e){$('#scm').textContent='Kameran kunde inte startas. Klistra in koden istället.'}}
 /* ---------- påminnelser ---------- */
-function evTimes(e){const out=[];if(e.del||!(e.rem||[]).length)return out;const d=pd(e.d);let base;if(e.ad||!e.st){base=new Date(d);base.setHours(8,0,0,0)}else{const[h,m]=e.st.split(':').map(Number);base=new Date(d);base.setHours(h,m,0,0)}e.rem.forEach(r=>out.push({t:base.getTime()-r*60000,id:e.id,m:r,title:e.t}));return out}
+function evTimes(e){const out=[];if(e.del||!(e.rem||[]).length)return out;const now=new Date(),ds=e.rp?occStarts(e,ymd(addD(now,-1)),ymd(addD(now,45))):[e.d];ds.forEach(s=>{const d=pd(s);let base;if(e.ad||!e.st){base=new Date(d);base.setHours(8,0,0,0)}else{const[h,m]=e.st.split(':').map(Number);base=new Date(d);base.setHours(h,m,0,0)}e.rem.forEach(r=>out.push({t:base.getTime()-r*60000,id:e.id,m:r,title:e.t}))});return out}
 function remTimes(){const now=Date.now(),L=[];DB.ev.forEach(e=>evTimes(e).forEach(r=>{if(r.t>now-3600000)L.push(r)}));return L.sort((a,b)=>a.t-b.t)}
 let remT=0;function remSync(){clearTimeout(remT);remT=setTimeout(async()=>{const L=remTimes();try{await idbSet('kv','rem',L.map(r=>({t:r.t,title:r.title,id:r.id,m:r.m})))}catch(e){}if(DB.set.push&&configured()&&DB.reg){try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub){const k=(await api('/api/vapid')).key;sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64u(k)})}await api('/api/push',{method:'POST',body:{sub:{endpoint:sub.endpoint},rem:L.map(r=>Math.floor(r.t/1000))}})}catch(e){}}},800)}
 async function remCheck(){const now=Date.now();let ch=false;for(const r of remTimes()){const k=r.id+'@'+r.t;if(r.t<=now&&r.t>now-600000&&!DB.shown[k]){DB.shown[k]=1;ch=true;const body=(r.m?(r.m>=1440?'Om '+r.m/1440+' dag':r.m>=60?'Om '+r.m/60+' tim':'Om '+r.m+' min'):'Nu');toast('Påminnelse: '+r.title+' ('+body.toLowerCase()+')');try{if(Notification.permission==='granted'){const reg=await navigator.serviceWorker.ready;reg.showNotification(r.title,{body,icon:'icon-192.png',tag:k})}}catch(e){}}}
@@ -2560,32 +2565,101 @@ async function makeBackup(pin){const files=[];for(const k of await idbKeys('file
 async function openBackup(txt,pin){const j=JSON.parse(txt);if(!j.fp)throw new Error('Inte en säkerhetskopia');const key=await SB.importKey('raw',await pbk(pin,ub64u(j.s),600000),'AES-GCM',false,['decrypt']);let pt;try{pt=await SB.decrypt({name:'AES-GCM',iv:ub64u(j.i)},key,ub64u(j.c))}catch(e){throw new Error('Fel PIN-kod eller skadad fil')}return JSON.parse(td.decode(pt))}
 async function restoreBackup(o){DB=o.db;localStorage.setItem(LSK,JSON.stringify(DB));loadDB();KC.clear();for(const f of o.files||[])await idbSet('files',f.id,{blob:new Blob([ub64u(f.b)],{type:f.ty||''}),name:f.n,type:f.ty})}
 
+/* ---------- upprepning (händelser och perioder) ---------- */
+const WDS=['mån','tis','ons','tors','fre','lör','sön'],WDL=['måndag','tisdag','onsdag','torsdag','fredag','lördag','söndag'],NTH=['första','andra','tredje','fjärde'];
+const dDiff=(a,b)=>Math.round((pd(a)-pd(b))/86400000);
+const wdOf=d=>(d.getDay()+6)%7,dIn=d=>new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+const nthOf=d=>Math.floor((d.getDate()-1)/7);
+function rpRaw(o,s){
+ const r=o.rp,sd=pd(s),d0=pd(o.d),n=Math.max(1,r.n||1);
+ if(r.f==='d')return dDiff(s,o.d)%n===0;
+ if(r.f==='w'){const wd=(r.wd&&r.wd.length)?r.wd:[wdOf(d0)];return wd.includes(wdOf(sd))&&Math.round((mon(sd)-mon(d0))/604800000)%n===0}
+ const mm=(sd.getFullYear()-d0.getFullYear())*12+sd.getMonth()-d0.getMonth();
+ if(r.f==='m'){if(mm%n)return false;
+  if(r.mo==='nth'){if(wdOf(sd)!==wdOf(d0))return false;return nthOf(d0)>=4?sd.getDate()+7>dIn(sd):nthOf(sd)===nthOf(d0)}
+  return sd.getDate()===Math.min(d0.getDate(),dIn(sd))}
+ if(r.f==='y'){if(mm%(12*n)||sd.getMonth()!==d0.getMonth())return false;return sd.getDate()===Math.min(d0.getDate(),dIn(sd))}
+ return false}
+const _sl=new Map();
+function rpList(o){const key=o.id+'|'+o.d+'|'+JSON.stringify(o.rp);let L=_sl.get(key);if(L)return L;L=[];const d=pd(o.d);for(let i=0;i<40000&&L.length<o.rp.end.v;i++){const s=ymd(d);if(rpRaw(o,s))L.push(s);d.setDate(d.getDate()+1)}_sl.set(key,L);return L}
+function rpStart(o,s){
+ if(!o.rp)return s===o.d;if(s<o.d||(o.ex||[]).includes(s)||!rpRaw(o,s))return false;
+ const e=o.rp.end;if(e){if(e.k==='date'&&e.v&&s>e.v)return false;if(e.k==='n'&&e.v>0){const L=rpList(o);if(L.length&&s>L[L.length-1])return false}}return true}
+/* vilken förekomst (startdatum) täcker dagen ds? */
+function occAt(o,ds){
+ const dur=o.d2?Math.max(0,dDiff(o.d2,o.d)):0;
+ if(!o.rp)return(o.d<=ds&&ds<=(o.d2||o.d))?o.d:null;
+ for(let k=0;k<=Math.min(dur,400);k++){const s=ymd(addD(pd(ds),-k));if(rpStart(o,s))return s}return null}
+/* alla startdatum mellan från och till (inklusive) */
+function occStarts(o,from,to){
+ if(!o.rp)return(o.d>=from&&o.d<=to)?[o.d]:[];
+ const out=[],d=pd(from<o.d?o.d:from),t=pd(to);for(let i=0;i<800&&d<=t&&out.length<200;i++){const s=ymd(d);if(rpStart(o,s))out.push(s);d.setDate(d.getDate()+1)}return out}
+const ordSv=n=>n+(n===2?':a':':e');
+function rpText(o){
+ const r=o.rp;if(!r)return'';const n=Math.max(1,r.n||1);let t;
+ if(r.f==='d')t=n===1?'Varje dag':'Var '+ordSv(n)+' dag';
+ else if(r.f==='w'){const wd=(r.wd&&r.wd.length)?r.wd:[wdOf(pd(o.d))];t=(n===1?'Varje vecka':'Var '+ordSv(n)+' vecka')+' ('+wd.slice().sort().map(i=>WDS[i]).join(', ')+')'}
+ else if(r.f==='m'){const d0=pd(o.d);t=(n===1?'Varje månad':'Var '+ordSv(n)+' månad')+(r.mo==='nth'?', '+(nthOf(d0)>=4?'sista':NTH[nthOf(d0)])+' '+WDL[wdOf(d0)]+'en':', den '+d0.getDate()+':e')}
+ else t=n===1?'Varje år':'Vart '+ordSv(n).replace(':e',':e')+' år';
+ if(r.end&&r.end.k==='date'&&r.end.v)t+=', till '+r.end.v;else if(r.end&&r.end.k==='n')t+=', '+r.end.v+' gånger';
+ return t}
+/* redigerare */
+function rpHtml(o){
+ const r=o.rp,f=r?r.f:'';
+ let h='<label class="l">Upprepa</label><div>'+[['','Aldrig'],['d','Dagligen'],['w','Varje vecka'],['m','Varje månad'],['y','Varje år']].map(x=>'<span class="chip '+(f===x[0]?'on':'')+'" data-rpf="'+x[0]+'">'+x[1]+'</span>').join('')+'</div>';
+ if(!r)return h;
+ const unit={d:'dag(ar)',w:'vecka/veckor',m:'månad(er)',y:'år'}[f];
+ h+='<div class="row" style="margin-top:8px"><span class="hand" style="font-size:19px">Var</span><input class="f" id="rpn" type="number" min="1" max="99" inputmode="numeric" value="'+(r.n||1)+'" style="width:72px;flex:none"><span class="hand" style="font-size:19px">'+unit+'</span></div>';
+ if(f==='w'){const wd=(r.wd&&r.wd.length)?r.wd:[wdOf(pd(o.d))];h+='<div style="margin-top:6px">'+WDS.map((x,i)=>'<span class="chip '+(wd.includes(i)?'on':'')+'" data-rpw="'+i+'">'+x+'</span>').join('')+'</div>'}
+ if(f==='m'){const d0=pd(o.d);h+='<div style="margin-top:6px"><span class="chip '+(r.mo!=='nth'?'on':'')+'" data-rpm="date">Den '+d0.getDate()+':e</span><span class="chip '+(r.mo==='nth'?'on':'')+'" data-rpm="nth">'+(nthOf(d0)>=4?'Sista':NTH[nthOf(d0)][0].toUpperCase()+NTH[nthOf(d0)].slice(1))+' '+WDL[wdOf(d0)]+'en</span></div>'}
+ const ek=r.end?r.end.k:'';
+ h+='<div style="margin-top:8px"><span class="small mut">Slutar </span><span class="chip '+(!ek?'on':'')+'" data-rpe="">Aldrig</span><span class="chip '+(ek==='date'?'on':'')+'" data-rpe="date">Datum</span><span class="chip '+(ek==='n'?'on':'')+'" data-rpe="n">Efter antal</span></div>';
+ if(ek==='date')h+='<input class="f" type="date" id="rpv" value="'+esc(r.end.v||'')+'" style="margin-top:6px">';
+ if(ek==='n')h+='<div class="row" style="margin-top:6px"><input class="f" type="number" min="1" max="999" id="rpv" inputmode="numeric" value="'+(r.end.v||10)+'" style="width:90px;flex:none"><span class="hand" style="font-size:19px">gånger</span></div>';
+ return h}
+function rpRead(o){
+ if(!o.rp)return;const r=o.rp;
+ if($('#rpn'))r.n=Math.max(1,Math.min(99,Math.round(+$('#rpn').value)||1));
+ if($('#rpv')&&r.end){if(r.end.k==='date')r.end.v=$('#rpv').value;else r.end.v=Math.max(1,Math.min(999,Math.round(+$('#rpv').value)||10))}}
+function rpBind(o,rd,draw){
+ $$('#sheet [data-rpf]').forEach(c=>c.onclick=()=>{rd();const f=c.dataset.rpf;if(!f)o.rp=null;else{const old=o.rp;o.rp={f,n:old?old.n:1,wd:f==='w'?[wdOf(pd(o.d))]:[],mo:'date',end:old?old.end:null}}draw()});
+ $$('#sheet [data-rpw]').forEach(c=>c.onclick=()=>{rd();const i=+c.dataset.rpw,cur=(o.rp.wd&&o.rp.wd.length)?o.rp.wd:[wdOf(pd(o.d))];o.rp.wd=cur.includes(i)?(cur.length>1?cur.filter(x=>x!==i):cur):[...cur,i];draw()});
+ $$('#sheet [data-rpm]').forEach(c=>c.onclick=()=>{rd();o.rp.mo=c.dataset.rpm;draw()});
+ $$('#sheet [data-rpe]').forEach(c=>c.onclick=()=>{rd();const k=c.dataset.rpe;o.rp.end=k===''?null:k==='date'?{k:'date',v:''}:{k:'n',v:10};draw()})}
+/* fråga: bara denna eller alla */
+function askOne(title,cb){
+ sheet('<h2>'+esc(title)+'</h2><p class="mut">Det här är en upprepad serie.</p><button class="btn pri blk" id="o1" style="margin-bottom:8px">Bara denna</button><button class="btn blk" id="o2" style="margin-bottom:8px">Alla i serien</button><button class="btn blk" id="o3">Avbryt</button>');
+ $('#o1').onclick=()=>{closeSheet();cb('one')};$('#o2').onclick=()=>{closeSheet();cb('all')};$('#o3').onclick=()=>closeSheet()}
+function splitOne(old,occ){const e=JSON.parse(JSON.stringify(old));e.id=rid(9);e.owner=me();delete e.rp;e.ex=[];e.cm=[];e.upd=0;const dur=old.d2?dDiff(old.d2,old.d):0;e.d=occ;e.d2=old.d2?ymd(addD(pd(occ),dur)):'';e.sh=(old.sh||[]).filter(s=>s.u!==me());if(old.owner!==me()&&!e.sh.some(s=>s.u===old.owner))e.sh.push({u:old.owner,n:pName(old.owner),p:'r'});return e}
+
 /* ---------- Kalender ---------- */
 const CAL={view:'vecka',anchor:new Date(),dir:0};
 const ECOL={coral:'#FF8A7A',mint:'#7FCFB2',sun:'#FFD166',sky:'#8EC5FC',lilac:'#C9B8EE'};
 const REMS=[[0,'Vid start'],[10,'10 min före'],[60,'1 tim före'],[1440,'1 dag före']];
 const evCol=e=>ECOL[e.col]||ECOL.coral;
-function evsOn(ds){return DB.ev.filter(e=>!e.del&&e.d<=ds&&(e.d2||e.d)>=ds).sort((a,b)=>(a.ad||!a.st?'':a.st).localeCompare(b.ad||!b.st?'':b.st)||a.t.localeCompare(b.t,'sv'))}
+function evsOn(ds){return DB.ev.filter(e=>!e.del&&occAt(e,ds)).sort((a,b)=>(a.ad||!a.st?'':a.st).localeCompare(b.ad||!b.st?'':b.st)||a.t.localeCompare(b.t,'sv'))}
 const tmTxt=e=>(e.ad||!e.st)?'Heldag':e.st+(e.en?'–'+e.en:'');
-const evRow=e=>'<div class="ev" data-ev="'+e.id+'"><span class="dot" style="background:'+evCol(e)+'"></span><span class="tm">'+(e.ad||!e.st?'':esc(e.st))+'</span><span>'+esc(e.t)+'</span>'+(e.sh&&e.sh.length||e.owner!==me()?'<span class="mut small">'+(e.owner!==me()?'· '+esc(pName(e.owner)):'· delad')+'</span>':'')+'</div>';
+const evRow=(e,ds)=>'<div class="ev" data-ev="'+e.id+'" data-od="'+ds+'"><span class="dot" style="background:'+evCol(e)+'"></span><span class="tm">'+(e.ad||!e.st?'':esc(e.st))+'</span><span>'+esc(e.t)+(e.rp?' ↻':'')+'</span>'+(e.sh&&e.sh.length||e.owner!==me()?'<span class="mut small">'+(e.owner!==me()?'· '+esc(pName(e.owner)):'· delad')+'</span>':'')+'</div>';
 function calTitle(){const a=CAL.anchor,v=CAL.view;if(v==='dag')return[DNL[dnIdx(a)][0].toUpperCase()+DNL[dnIdx(a)].slice(1)+' '+a.getDate()+' '+MN[a.getMonth()],'vecka '+isoWeek(a)+' · '+a.getFullYear()];if(v==='vecka'){const m=mon(a),e=addD(m,6);return['Vecka '+isoWeek(a),m.getDate()+(m.getMonth()!==e.getMonth()?' '+MN[m.getMonth()].slice(0,3):'')+'–'+e.getDate()+' '+MN[e.getMonth()].slice(0,3)+' '+e.getFullYear()]}if(v==='manad')return[MN[a.getMonth()][0].toUpperCase()+MN[a.getMonth()].slice(1),String(a.getFullYear())];return[String(a.getFullYear()),'']}
 function calShift(n){const a=new Date(CAL.anchor),v=CAL.view;if(v==='dag')a.setDate(a.getDate()+n);else if(v==='vecka')a.setDate(a.getDate()+7*n);else if(v==='manad'){a.setDate(1);a.setMonth(a.getMonth()+n)}else a.setFullYear(a.getFullYear()+n);CAL.anchor=a;CAL.dir=n;renderKal()}
 function renderKal(){
  const v=CAL.view,td=ymd(new Date()),[tt,sub]=calTitle();let body='';
- if(v==='dag'){const ds=ymd(CAL.anchor),L=evsOn(ds);body=L.length?L.map(e=>'<div class="b card" data-ev="'+e.id+'" style="cursor:pointer;border-left-width:8px;border-left-color:'+evCol(e)+'"><div class="hand" style="font-size:22px">'+esc(e.t)+'</div><div class="small mut">'+tmTxt(e)+(e.owner!==me()?' · '+esc(pName(e.owner)):'')+(e.sh&&e.sh.length?' · delad':'')+'</div>'+(e.note?'<div class="small" style="margin-top:4px">'+esc(e.note.slice(0,120))+'</div>':'')+((e.f||[]).length?'<div class="small mut">'+ico('clip',14)+' '+e.f.length+' fil(er)</div>':'')+'</div>').join(''):'<div class="b card hero" style="padding:30px"><div class="hand" style="font-size:24px">Inget inplanerat</div><div class="mut small">Tryck på plusknappen för att lägga in något.</div></div>'}
- else if(v==='vecka'){const m=mon(CAL.anchor);for(let i=0;i<7;i++){const d=addD(m,i),ds=ymd(d),L=evsOn(ds);body+='<div class="b day '+(ds===td?'today':'')+'" data-day="'+ds+'"><div class="dn"><span class="small mut">'+DN[i]+'</span><b>'+d.getDate()+'</b></div><div class="sp">'+(L.length?L.map(evRow).join(''):'<div class="small mut" style="padding-top:6px">Inget inplanerat</div>')+'</div></div>'}}
- else if(v==='manad'){const a=CAL.anchor,f=new Date(a.getFullYear(),a.getMonth(),1),st=mon(f);body='<div class="mg"><div></div>'+DN.map(d=>'<div class="hdc">'+d+'</div>').join('');for(let w=0;w<6;w++){const ws=addD(st,w*7);if(w>=5&&ws.getMonth()!==a.getMonth())break;body+='<div class="wk">'+isoWeek(addD(ws,3))+'</div>';for(let i=0;i<7;i++){const d=addD(ws,i),ds=ymd(d),L=evsOn(ds);body+='<div class="mc '+(d.getMonth()!==a.getMonth()?'out ':'')+(ds===td?'today':'')+'" data-day="'+ds+'"><span class="n">'+d.getDate()+'</span><span class="dd">'+L.slice(0,3).map(e=>'<i style="background:'+evCol(e)+'"></i>').join('')+(L.length>3?'<small>+</small>':'')+'</span></div>'}}body+='</div>'}
- else{const y=CAL.anchor.getFullYear();body='<div class="yg">';for(let mo=0;mo<12;mo++){const f=new Date(y,mo,1),n=new Date(y,mo+1,0).getDate(),off=dnIdx(f);let g='';for(let i=0;i<off;i++)g+='<span></span>';for(let d=1;d<=n;d++){const ds=y+'-'+pad(mo+1)+'-'+pad(d);g+='<span class="'+(ds===td?'td':evsOn(ds).length?'has':'')+'">'+d+'</span>'}body+='<div class="b ym" data-mo="'+mo+'"><h3>'+MN[mo][0].toUpperCase()+MN[mo].slice(1)+'</h3><div class="g">'+g+'</div></div>'}body+='</div>'}
+ if(v==='dag'){const ds=ymd(CAL.anchor),L=evsOn(ds);body=perOn(ds).map(p=>perBand(p,ds)).join('')+(L.length?L.map(e=>'<div class="b card" data-ev="'+e.id+'" data-od="'+ds+'" style="cursor:pointer;border-left-width:8px;border-left-color:'+evCol(e)+'"><div class="hand" style="font-size:22px">'+esc(e.t)+'</div><div class="small mut">'+tmTxt(e)+(e.owner!==me()?' · '+esc(pName(e.owner)):'')+(e.sh&&e.sh.length?' · delad':'')+'</div>'+(e.note?'<div class="small" style="margin-top:4px">'+esc(e.note.slice(0,120))+'</div>':'')+((e.f||[]).length?'<div class="small mut">'+ico('clip',14)+' '+e.f.length+' fil(er)</div>':'')+'</div>').join(''):'<div class="b card hero" style="padding:30px"><div class="hand" style="font-size:24px">Inget inplanerat</div><div class="mut small">Tryck på plusknappen för att lägga in något.</div></div>')}
+ else if(v==='vecka'){const m=mon(CAL.anchor);for(let i=0;i<7;i++){const d=addD(m,i),ds=ymd(d),L=evsOn(ds);body+='<div class="b day '+(ds===td?'today':'')+'" data-day="'+ds+'"><div class="dn"><span class="small mut">'+DN[i]+'</span><b>'+d.getDate()+'</b></div><div class="sp">'+perOn(ds).map(p=>perBand(p,ds)).join('')+(L.length?L.map(e=>evRow(e,ds)).join(''):'<div class="small mut" style="padding-top:6px">Inget inplanerat</div>')+'</div></div>'}}
+ else if(v==='manad'){const a=CAL.anchor,f=new Date(a.getFullYear(),a.getMonth(),1),st=mon(f);body='<div class="mg"><div></div>'+DN.map(d=>'<div class="hdc">'+d+'</div>').join('');for(let w=0;w<6;w++){const ws=addD(st,w*7);if(w>=5&&ws.getMonth()!==a.getMonth())break;body+='<div class="wk">'+isoWeek(addD(ws,3))+'</div>';for(let i=0;i<7;i++){const d=addD(ws,i),ds=ymd(d),L=evsOn(ds),P=perOn(ds),p0=P[0],lab=p0&&(occAt(p0,ds)===ds||i===0)?'<span class="pn">'+esc(p0.t)+'</span>':'';body+='<div class="mc '+(d.getMonth()!==a.getMonth()?'out ':'')+(ds===td?'today':'')+(CAL.pick&&CAL.pick.a===ds?' pk':'')+'" data-day="'+ds+'"'+(p0&&ds!==td?' style="background:'+perTint(p0)+'"':'')+'><span class="n">'+d.getDate()+'</span>'+lab+(P.length?'<span class="pb">'+P.map(p=>'<i style="background:'+perCol(p)+'"></i>').join('')+'</span>':'')+'<span class="dd">'+L.slice(0,3).map(e=>'<i style="background:'+evCol(e)+'"></i>').join('')+(L.length>3?'<small>+</small>':'')+'</span></div>'}}body+='</div>'}
+ else{const y=CAL.anchor.getFullYear();body='<div class="yg">';for(let mo=0;mo<12;mo++){const f=new Date(y,mo,1),n=new Date(y,mo+1,0).getDate(),off=dnIdx(f);let g='';for(let i=0;i<off;i++)g+='<span></span>';for(let d=1;d<=n;d++){const ds=y+'-'+pad(mo+1)+'-'+pad(d);const PP=perOn(ds);g+='<span class="'+(ds===td?'td':evsOn(ds).length?'has':'')+'"'+(PP.length&&ds!==td?' style="background:'+perTint(PP[0])+'"':'')+'>'+d+'</span>'}body+='<div class="b ym" data-mo="'+mo+'"><h3>'+MN[mo][0].toUpperCase()+MN[mo].slice(1)+'</h3><div class="g">'+g+'</div></div>'}body+='</div>'}
  $('#view').innerHTML='<div class="hd"><h1>'+esc(tt)+'</h1><span class="hand" style="font-size:17px">'+esc(sub)+'</span></div>'+
   '<div class="b seg">'+[['dag','Dag'],['vecka','Vecka'],['manad','Månad'],['ar','År']].map(x=>'<button data-v="'+x[0]+'" class="'+(v===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'+
   '<div class="row" style="margin:-2px 0 8px"><button class="ib" id="cp" aria-label="Föregående">'+ico('l')+'</button><div class="sp hand" style="text-align:center;font-size:15px;color:var(--mut)">svep uppåt eller nedåt för att bläddra</div><button class="btn sm" id="ct">Idag</button><button class="ib" id="cn" aria-label="Nästa">'+ico('r')+'</button></div>'+
-  '<div class="cv" style="animation:'+(CAL.dir>0?'inR':CAL.dir<0?'inL':'none')+' .22s ease">'+body+'</div>';CAL.dir=0;
+  (CAL.pick?'<div class="b card row" style="background:var(--sun-l);margin-bottom:8px"><span class="sp hand" style="font-size:18px">'+(CAL.pick.a?'Tryck på sista dagen i perioden':'Tryck på första dagen i perioden')+'</span><button class="btn sm" id="pkx">Avbryt</button></div>':'')+'<div class="cv" style="animation:'+(CAL.dir>0?'inR':CAL.dir<0?'inL':'none')+' .22s ease">'+body+'</div>';CAL.dir=0;
  $$('#view [data-v]').forEach(b=>b.onclick=()=>{CAL.view=b.dataset.v;renderKal()});
  $('#cp').onclick=()=>calShift(-1);$('#cn').onclick=()=>calShift(1);$('#ct').onclick=()=>{CAL.anchor=new Date();renderKal()};
- $$('#view [data-ev]').forEach(b=>b.onclick=e=>{e.stopPropagation();evView(b.dataset.ev)});
- $$('#view [data-day]').forEach(b=>b.onclick=()=>{CAL.anchor=pd(b.dataset.day);CAL.view=(v==='vecka'||v==='manad')?'dag':v;renderKal()});
+ $$('#view [data-ev]').forEach(b=>b.onclick=e=>{e.stopPropagation();evView(b.dataset.ev,b.dataset.od)});
+ $$('#view [data-per]').forEach(b=>b.onclick=e=>{e.stopPropagation();perView(b.dataset.per,b.dataset.od)});
+ if($('#pkx'))$('#pkx').onclick=()=>{CAL.pick=null;renderKal()};
+ $$('#view [data-day]').forEach(b=>b.onclick=()=>{if(CAL.pick){perPick(b.dataset.day);return}CAL.anchor=pd(b.dataset.day);CAL.view=(v==='vecka'||v==='manad')?'dag':v;renderKal()});
  $$('#view [data-mo]').forEach(b=>b.onclick=()=>{CAL.anchor=new Date(CAL.anchor.getFullYear(),+b.dataset.mo,1);CAL.view='manad';renderKal()});
- setFab(()=>{const n=new Date(),a=CAL.anchor;let d=a;if(CAL.view==='vecka'&&ymd(mon(a))===ymd(mon(n)))d=n;if(CAL.view==='manad'&&a.getMonth()===n.getMonth()&&a.getFullYear()===n.getFullYear())d=n;evEdit(null,ymd(d))});
+ setFab(()=>{const n=new Date(),a=CAL.anchor;let d=a;if(CAL.view==='vecka'&&ymd(mon(a))===ymd(mon(n)))d=n;if(CAL.view==='manad'&&a.getMonth()===n.getMonth()&&a.getFullYear()===n.getFullYear())d=n;if(CAL.pick){CAL.pick=null;renderKal();return}perMenu(ymd(d))});
 }
 (function swipe(){let t0=null;
  document.addEventListener('touchstart',e=>{t0=null;if(sheetOpen||overOpen||!e.target.closest('#view')||e.touches.length!==1)return;if(e.target.closest('input,textarea,select,.hs,.noswipe,[data-p],[data-m]'))return;const v=$('#view');t0={x:e.touches[0].clientX,y:e.touches[0].clientY,top:v.scrollTop<=2,bot:v.scrollTop+v.clientHeight>=v.scrollHeight-3}},{passive:true});
@@ -2593,41 +2667,42 @@ function renderKal(){
   if(ax>70&&ax>ay*1.6){const i=TABS.findIndex(t=>t[0]===TAB),n=i+(dx<0?1:-1);if(n>=0&&n<TABS.length)go(TABS[n][0]);return}
   if(TAB==='kal'&&ay>70&&ay>ax*1.6){const edge=CAL.view==='manad'||CAL.view==='ar'||(dy<0?s.bot:s.top);if(edge)calShift(dy<0?1:-1)}},{passive:true});
  document.addEventListener('keydown',e=>{if(TAB==='kal'&&!sheetOpen&&!overOpen&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(e.key==='ArrowLeft')calShift(-1);if(e.key==='ArrowRight')calShift(1)}})})();
-function evView(id){
- const e=DB.ev.find(x=>x.id===id);if(!e)return;const own=e.owner===me(),ed=canEdit(e);
- const d1=pd(e.d),d2=e.d2?pd(e.d2):null,dt=DNL[dnIdx(d1)]+' '+d1.getDate()+' '+MN[d1.getMonth()]+(d2?' – '+DNL[dnIdx(d2)]+' '+d2.getDate()+' '+MN[d2.getMonth()]:'');
- sheet('<div class="row"><span class="dot" style="background:'+evCol(e)+';width:18px;height:18px"></span><h2 class="sp">'+esc(e.t)+'</h2></div><div class="mut">'+dt+(e.ad||!e.st?' · heldag':' · '+tmTxt(e))+' · vecka '+isoWeek(d1)+'</div>'+
+function evView(id,od){
+ const e=DB.ev.find(x=>x.id===id);if(!e)return;const own=e.owner===me(),ed=canEdit(e),occ=(od&&occAt(e,od))||e.d;
+ const d1=pd(occ),d2=e.d2?addD(d1,dDiff(e.d2,e.d)):null,dt=DNL[dnIdx(d1)]+' '+d1.getDate()+' '+MN[d1.getMonth()]+(d2?' – '+DNL[dnIdx(d2)]+' '+d2.getDate()+' '+MN[d2.getMonth()]:'');
+ sheet('<div class="row"><span class="dot" style="background:'+evCol(e)+';width:18px;height:18px"></span><h2 class="sp">'+esc(e.t)+'</h2></div><div class="mut">'+dt+(e.ad||!e.st?' · heldag':' · '+tmTxt(e))+' · vecka '+isoWeek(d1)+'</div>'+(e.rp?'<div class="small" style="margin:4px 0">↻ '+esc(rpText(e))+'</div>':'')+
  (e.note?'<p style="white-space:pre-wrap">'+esc(e.note)+'</p>':'')+
  ((e.rem||[]).length?'<div class="small" style="margin:6px 0">'+ico('bell',14)+' '+e.rem.map(r=>(REMS.find(x=>x[0]===r)||[0,r+' min'])[1]).join(', ')+'</div>':'')+
  ((e.f||[]).length?'<div style="margin:8px 0">'+e.f.map((f,i)=>'<div class="b card row" data-f="'+i+'" style="cursor:pointer;margin-bottom:6px">'+ico('file',22)+'<span class="sp">'+esc(f.n)+'</span><span class="small mut">'+Math.max(1,Math.round(f.s/1024))+' kB</span></div>').join('')+'</div>':'')+
  (!own?'<div class="small mut">Delad av '+esc(pName(e.owner))+' · du kan '+(ed?'ändra':'läsa')+'</div>':(e.sh&&e.sh.length?'<div class="small mut">Delad med '+e.sh.map(s=>esc(s.n)+' ('+({l:'läsa',r:'redigera',k:'kommentera'})[s.p]+')').join(', ')+'</div>':''))+
  '<div class="row" style="margin-top:14px;flex-wrap:wrap">'+(ed?'<button class="btn pri sp" id="ee">'+ico('edit',18)+' Ändra</button>':'')+(own?'<button class="btn sp" id="es">'+ico('share',18)+' Dela</button>':'')+'<button class="btn red sp" id="ed">'+ico('trash',18)+' '+(own?'Ta bort':'Ta bort hos mig')+'</button></div>');
  $$('#sheet [data-f]').forEach(b=>b.onclick=()=>openFile(e.f[+b.dataset.f]));
- const g=i=>$('#'+i);if(g('ee'))g('ee').onclick=()=>evEdit(e.id);
+ const g=i=>$('#'+i);if(g('ee'))g('ee').onclick=()=>{if(e.rp)askOne('Ändra händelse',m=>evEdit(e.id,null,m,occ));else evEdit(e.id)};
  if(g('es'))g('es').onclick=()=>shareSheet('e',e,()=>evView(e.id));
- g('ed').onclick=async()=>{closeSheet();if(await confirmBox(own?'Ta bort "'+e.t+'"?':'Ta bort hos dig?','Ta bort',true)){await delObj('e',e);refresh()}}}
-function evEdit(id,date){
- const old=id&&DB.ev.find(x=>x.id===id),own=!old||old.owner===me();
- const e=old?JSON.parse(JSON.stringify(old)):{id:rid(9),owner:me(),t:'',d:date||ymd(CAL.anchor),d2:'',st:'',en:'',ad:false,note:'',col:'coral',rem:[],f:[],sh:[],cm:[],upd:0};
- const orig=(old&&old.sh||[]).map(s=>s.u);
- const draw=()=>{sheet('<h2>'+(old?'Ändra händelse':'Ny händelse')+'</h2><label class="l">Titel</label><input class="f" id="et" value="'+esc(e.t)+'" maxlength="80" placeholder="t.ex. Tandläkare">'+
+ g('ed').onclick=async()=>{closeSheet();if(e.rp&&ed){askOne('Ta bort händelse',async m=>{if(m==='one'){e.ex=[...(e.ex||[]),occ];await saveObj('e',e);refresh()}else if(await confirmBox(own?'Ta bort hela serien "'+e.t+'"?':'Ta bort hos dig?','Ta bort',true)){await delObj('e',e);refresh()}});return}if(await confirmBox(own?'Ta bort "'+e.t+'"?':'Ta bort hos dig?','Ta bort',true)){await delObj('e',e);refresh()}}}
+function evEdit(id,date,mode,occ){
+ const old=id&&DB.ev.find(x=>x.id===id),one=mode==='one',own=!old||old.owner===me()||one;
+ const e=old?(one?splitOne(old,occ):JSON.parse(JSON.stringify(old))):{id:rid(9),owner:me(),t:'',d:date||ymd(CAL.anchor),d2:'',st:'',en:'',ad:false,note:'',col:'coral',rem:[],f:[],sh:[],cm:[],upd:0,rp:null,ex:[]};
+ const orig=(old&&!one&&old.sh||[]).map(s=>s.u);
+ const draw=()=>{sheet('<h2>'+(old?(one?'Ändra denna förekomst':'Ändra händelse'):'Ny händelse')+'</h2><label class="l">Titel</label><input class="f" id="et" value="'+esc(e.t)+'" maxlength="80" placeholder="t.ex. Tandläkare">'+
  '<label class="row" style="margin:10px 0 0"><input type="checkbox" class="cbx" id="ea" '+(e.ad?'checked':'')+'> <span class="hand" style="font-size:19px">Heldag</span></label>'+
  '<div class="row"><div class="sp"><label class="l">Datum</label><input class="f" type="date" id="ed1" value="'+e.d+'"></div><div class="sp"><label class="l">Till och med</label><input class="f" type="date" id="ed2" value="'+(e.d2||'')+'"></div></div>'+
  '<div class="row" id="ett" style="'+(e.ad?'display:none':'')+'"><div class="sp"><label class="l">Start</label><input class="f" type="time" id="es1" value="'+(e.st||'')+'"></div><div class="sp"><label class="l">Slut</label><input class="f" type="time" id="es2" value="'+(e.en||'')+'"></div></div>'+
- '<label class="l">Påminnelse</label><div>'+REMS.map(r=>'<span class="chip '+(e.rem.includes(r[0])?'on':'')+'" data-r="'+r[0]+'">'+r[1]+'</span>').join('')+'</div>'+
+ (one?'':rpHtml(e))+'<label class="l">Påminnelse</label><div>'+REMS.map(r=>'<span class="chip '+(e.rem.includes(r[0])?'on':'')+'" data-r="'+r[0]+'">'+r[1]+'</span>').join('')+'</div>'+
  '<label class="l">Färg</label><div class="row">'+Object.keys(ECOL).map(c=>'<span data-c="'+c+'" style="width:36px;height:36px;border-radius:50%;background:'+ECOL[c]+';border:'+(e.col===c?'4px':'2px')+' solid var(--ink);cursor:pointer"></span>').join('')+'</div>'+
  '<label class="l">Anteckning</label><textarea class="f" id="en">'+esc(e.note)+'</textarea>'+
  (own?'<label class="l">Filer</label>'+e.f.map((f,i)=>'<div class="row small" style="margin:3px 0">'+ico('file',18)+'<span class="sp">'+esc(f.n)+'</span><button class="ib" data-rf="'+i+'" style="width:34px;height:34px">'+ico('x',16)+'</button></div>').join('')+'<button class="btn sm" id="eaf">'+ico('clip',16)+' Bifoga fil</button><input type="file" id="efi" multiple hidden>'+
  '<label class="l">Delning</label><div class="row"><span class="sp small">'+(e.sh.length?'Delad med '+e.sh.map(s=>esc(s.n)).join(', '):'Bara du ser den här')+'</span><button class="btn sm" id="esh">'+ico('share',16)+' Dela</button></div>':'')+
  '<div class="row" style="margin-top:16px"><button class="btn sp" id="ecn">Avbryt</button><button class="btn pri sp" id="esv">Spara</button></div>');
- const rd=()=>{e.t=$('#et').value;e.ad=$('#ea').checked;e.d=$('#ed1').value||e.d;e.d2=$('#ed2').value;e.st=$('#es1')?$('#es1').value:'';e.en=$('#es2')?$('#es2').value:'';e.note=$('#en').value};
+ const rd=()=>{e.t=$('#et').value;e.ad=$('#ea').checked;e.d=$('#ed1').value||e.d;e.d2=$('#ed2').value;e.st=$('#es1')?$('#es1').value:'';e.en=$('#es2')?$('#es2').value:'';e.note=$('#en').value;rpRead(e)};
  $('#ea').onchange=()=>{$('#ett').style.display=$('#ea').checked?'none':'flex'};
+ if(!one)rpBind(e,rd,draw);
  $$('#sheet [data-r]').forEach(c=>c.onclick=()=>{const r=+c.dataset.r;e.rem=e.rem.includes(r)?e.rem.filter(x=>x!==r):[...e.rem,r];c.classList.toggle('on')});
  $$('#sheet [data-c]').forEach(c=>c.onclick=()=>{rd();e.col=c.dataset.c;draw()});
  $$('#sheet [data-rf]').forEach(b=>b.onclick=()=>{rd();e.f.splice(+b.dataset.rf,1);draw()});
  if($('#eaf')){$('#eaf').onclick=()=>$('#efi').click();$('#efi').onchange=async()=>{rd();for(const f of $('#efi').files)await attachFile(e,f);draw()};$('#esh').onclick=()=>{rd();shareSheet('e',e,()=>draw(),true)}}
  $('#ecn').onclick=()=>closeSheet();
- $('#esv').onclick=async()=>{rd();if(!e.t.trim()){$('#et').focus();toast('Skriv en titel');return}if(e.d2&&e.d2<e.d)e.d2='';if(e.ad){e.st='';e.en=''}e.t=e.t.trim();closeSheet();const removed=orig.filter(u=>!(e.sh||[]).some(s=>s.u===u));await saveObj('e',e,removed);CAL.anchor=pd(e.d);refresh()}};
+ $('#esv').onclick=async()=>{rd();if(!e.t.trim()){$('#et').focus();toast('Skriv en titel');return}if(e.d2&&e.d2<e.d)e.d2='';if(e.rp&&e.rp.f==='w'&&!(e.rp.wd||[]).length)e.rp.wd=[wdOf(pd(e.d))];if(e.rp&&e.rp.end&&e.rp.end.k==='date'&&!e.rp.end.v){toast('Välj slutdatum');return}if(e.ad){e.st='';e.en=''}e.t=e.t.trim();closeSheet();if(one){old.ex=[...(old.ex||[]),occ];await saveObj('e',old)}const removed=orig.filter(u=>!(e.sh||[]).some(s=>s.u===u));await saveObj('e',e,removed);CAL.anchor=pd(e.d);refresh()}};
  draw();setTimeout(()=>{if(!old&&$('#et'))$('#et').focus()},300)}
 async function attachFile(ev,f){
  let blob=f,type=f.type||'',name=f.name;
@@ -2640,6 +2715,53 @@ async function openFile(f){
  const url=URL.createObjectURL(rec.blob);
  if(/^image\//.test(rec.type||'')){over('<div style="padding:12px"><div class="hd"><h2>'+esc(f.n)+'</h2><button class="ib" id="ovx">'+ico('x')+'</button></div><img src="'+url+'" style="width:100%;border:2px solid var(--ink);border-radius:10px"><a class="btn blk" style="margin-top:10px;text-decoration:none;color:inherit" download="'+esc(f.n)+'" href="'+url+'">Spara bilden</a></div>');$('#ovx').onclick=closeOver}
  else{const a=document.createElement('a');a.href=url;a.download=f.n;document.body.appendChild(a);a.click();a.remove()}}
+
+/* ---------- perioder (färgade dagar, inte riktiga händelser) ---------- */
+const perCol=p=>ECOL[p.col]||ECOL.mint;
+const perOn=ds=>DB.pr.filter(p=>occAt(p,ds)).sort((a,b)=>a.t.localeCompare(b.t,'sv'));
+const perTint=p=>perCol(p)+'66';
+const perBand=(p,ds)=>'<div class="pband" data-per="'+p.id+'" data-od="'+ds+'" style="background:'+perTint(p)+';border-color:'+perCol(p)+'">'+esc(p.t)+(p.rp?' ↻':'')+(p.owner!==me()?' · '+esc(pName(p.owner)):'')+'</div>';
+function perMenu(date){
+ sheet('<h2>Ny</h2><button class="btn pri blk" id="n1" style="margin-bottom:8px">'+ico('cal',18)+' Händelse</button><button class="btn blk" id="n2">'+ico('bolt',18)+' Period (färga dagar)</button>');
+ $('#n1').onclick=()=>{closeSheet();evEdit(null,date)};
+ $('#n2').onclick=()=>{closeSheet();CAL.view='manad';CAL.pick={a:null};renderKal()}}
+function perPick(ds){
+ const P=CAL.pick;if(!P.a){P.a=ds;renderKal();return}
+ let a=P.a,b=ds;if(b<a){[a,b]=[b,a]}CAL.pick=null;perEdit(null,a,null,null,b)}
+function perView(id,ds){
+ const p=DB.pr.find(x=>x.id===id);if(!p)return;const own=p.owner===me(),ed=canEdit(p),s=occAt(p,ds)||p.d;
+ const d1=pd(s),dur=p.d2?dDiff(p.d2,p.d):0,d2=addD(d1,dur);
+ sheet('<div class="row"><span class="dot" style="background:'+perCol(p)+';width:18px;height:18px"></span><h2 class="sp">'+esc(p.t)+'</h2></div><div class="mut">'+d1.getDate()+' '+MN[d1.getMonth()]+(dur?' – '+d2.getDate()+' '+MN[d2.getMonth()]:'')+'</div>'+
+ (p.rp?'<div class="small" style="margin:6px 0">↻ '+esc(rpText(p))+'</div>':'')+
+ (!own?'<div class="small mut">Delad av '+esc(pName(p.owner))+' · du kan '+(ed?'ändra':'läsa')+'</div>':(p.sh&&p.sh.length?'<div class="small mut">Delad med '+p.sh.map(x=>esc(x.n)+' ('+({l:'läsa',r:'redigera'})[x.p]+')').join(', ')+'</div>':'<div class="small mut">Bara du ser den här</div>'))+
+ '<div class="row" style="margin-top:14px;flex-wrap:wrap">'+(ed?'<button class="btn pri sp" id="pe">'+ico('edit',18)+' Ändra</button>':'')+(own?'<button class="btn sp" id="ps">'+ico('share',18)+' Dela</button>':'')+'<button class="btn red sp" id="pd">'+ico('trash',18)+' '+(own||ed&&p.rp?'Ta bort':'Ta bort hos mig')+'</button></div>');
+ const g=i=>$('#'+i);
+ if(g('pe'))g('pe').onclick=()=>{if(p.rp)askOne('Ändra period',m=>perEdit(p.id,null,m,s));else perEdit(p.id)};
+ if(g('ps'))g('ps').onclick=()=>shareSheet('p',p,()=>perView(id,ds));
+ g('pd').onclick=async()=>{
+  if(p.rp&&ed){closeSheet();askOne('Ta bort period',async m=>{if(m==='one'){p.ex=[...(p.ex||[]),s];await saveObj('p',p);refresh()}else if(await confirmBox(own?'Ta bort hela serien "'+p.t+'"?':'Ta bort hos dig?','Ta bort',true)){await delObj('p',p);refresh()}});return}
+  closeSheet();if(await confirmBox(own?'Ta bort "'+p.t+'"?':'Ta bort hos dig?','Ta bort',true)){await delObj('p',p);refresh()}}}
+function perEdit(id,date,mode,occ,d2){
+ const old=id&&DB.pr.find(x=>x.id===id),one=mode==='one',own=!old||old.owner===me()||one;
+ const e=old?(one?splitOne(old,occ):JSON.parse(JSON.stringify(old))):{id:rid(9),owner:me(),t:'',col:'mint',d:date||ymd(CAL.anchor),d2:d2||'',rp:null,ex:[],sh:[],cm:[],upd:0};
+ const orig=(old&&!one&&old.sh||[]).map(s=>s.u);
+ const draw=()=>{sheet('<h2>'+(old?(one?'Ändra denna period':'Ändra period'):'Ny period')+'</h2><label class="l">Namn</label><input class="f" id="pt" value="'+esc(e.t)+'" maxlength="60" placeholder="t.ex. Barnvecka">'+
+  '<div class="row"><div class="sp"><label class="l">Från</label><input class="f" type="date" id="pd1" value="'+e.d+'"></div><div class="sp"><label class="l">Till och med</label><input class="f" type="date" id="pd2" value="'+(e.d2||e.d)+'"></div></div>'+
+  '<label class="l">Färg</label><div class="row">'+Object.keys(ECOL).map(c=>'<span data-c="'+c+'" style="width:36px;height:36px;border-radius:50%;background:'+ECOL[c]+';border:'+(e.col===c?'4px':'2px')+' solid var(--ink);cursor:pointer"></span>').join('')+'</div>'+
+  (one?'':rpHtml(e))+
+  (own&&!one?'<label class="l">Delning</label><div class="row"><span class="sp small">'+(e.sh.length?'Delad med '+e.sh.map(s=>esc(s.n)).join(', '):'Bara du ser den här')+'</span><button class="btn sm" id="psh">'+ico('share',16)+' Dela</button></div>':'')+
+  '<div class="row" style="margin-top:16px"><button class="btn sp" id="pcn">Avbryt</button><button class="btn pri sp" id="psv">Spara</button></div>');
+  const rd=()=>{e.t=$('#pt').value;e.d=$('#pd1').value||e.d;e.d2=$('#pd2').value;rpRead(e)};
+  $$('#sheet [data-c]').forEach(c=>c.onclick=()=>{rd();e.col=c.dataset.c;draw()});
+  if(!one)rpBind(e,rd,draw);
+  if($('#psh'))$('#psh').onclick=()=>{rd();shareSheet('p',e,()=>draw(),true)};
+  $('#pcn').onclick=()=>closeSheet();
+  $('#psv').onclick=async()=>{rd();if(!e.t.trim()){toast('Skriv ett namn');return}if(!e.d2||e.d2<e.d)e.d2=e.d;if(e.d2===e.d)e.d2='';if(e.rp&&e.rp.f==='w'&&!(e.rp.wd||[]).length)e.rp.wd=[wdOf(pd(e.d))];
+   if(e.rp&&e.rp.end&&e.rp.end.k==='date'&&!e.rp.end.v){toast('Välj slutdatum');return}
+   e.t=e.t.trim();closeSheet();
+   if(one){old.ex=[...(old.ex||[]),occ];await saveObj('p',old)}
+   const removed=orig.filter(u=>!(e.sh||[]).some(s=>s.u===u));await saveObj('p',e,removed);CAL.anchor=pd(e.d);refresh()}};
+ draw();setTimeout(()=>{if(!old&&$('#pt'))$('#pt').focus()},300)}
 
 /* ---------- Listor ---------- */
 let LF='alla';
@@ -3008,7 +3130,7 @@ async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast('Kopi
 function personSheet(u){const p=DB.people[u];if(!p)return;fingerprint(me(),u).then(fp=>{
  sheet('<h2>'+esc(p.n)+'</h2><div class="small mut">Kontrollkod: <b>'+fp+'</b><br>Jämför koden med '+esc(p.n)+'. Visar ni samma kod är kopplingen säker.</div><label class="l">Grupper</label><div>'+(DB.groups.length?DB.groups.map(g=>'<span class="chip '+((p.g||[]).includes(g.id)?'on':'')+'" data-g="'+g.id+'"><span class="dot" style="background:'+g.c+'"></span>'+esc(g.n)+'</span>').join(''):'<span class="small mut">Skapa en grupp under Inställningar först.</span>')+'</div><button class="btn red blk" id="pdl" style="margin-top:14px">Ta bort koppling</button>');
  $$('#sheet [data-g]').forEach(c=>c.onclick=()=>{const id=c.dataset.g;p.g=p.g||[];p.g=p.g.includes(id)?p.g.filter(x=>x!==id):[...p.g,id];save();c.classList.toggle('on')});
- $('#pdl').onclick=async()=>{closeSheet();if(await confirmBox('Ta bort kopplingen till '+p.n+'? Delade händelser och listor ligger kvar men uppdateras inte längre.','Ta bort',true)){sendPlain(u,'rev','rev',{});delete DB.people[u];KC.delete(u);[...DB.ev,...DB.ls,...DB.ml].forEach(o=>{if(o.owner===me())o.sh=(o.sh||[]).filter(s=>s.u!==u)});save();refresh()}}})}
+ $('#pdl').onclick=async()=>{closeSheet();if(await confirmBox('Ta bort kopplingen till '+p.n+'? Delade händelser och listor ligger kvar men uppdateras inte längre.','Ta bort',true)){sendPlain(u,'rev','rev',{});delete DB.people[u];KC.delete(u);[...DB.ev,...DB.ls,...DB.ml,...DB.pr].forEach(o=>{if(o.owner===me())o.sh=(o.sh||[]).filter(s=>s.u!==u)});save();refresh()}}})}
 function groupSheet(id){const g=DB.groups.find(x=>x.id===id);if(!g)return;sheet('<h2>'+esc(g.n)+'</h2><label class="l">Färg</label><div class="row">'+GCOL.map(c=>'<span data-c="'+c+'" style="width:34px;height:34px;border-radius:50%;background:'+c+';border:'+(g.c===c?'4px':'2px')+' solid var(--ink);cursor:pointer"></span>').join('')+'</div><div class="row" style="margin-top:14px"><button class="btn sp" id="g1">Byt namn</button><button class="btn red sp" id="g2">Ta bort</button></div>');
  $$('#sheet [data-c]').forEach(c=>c.onclick=()=>{g.c=c.dataset.c;save();closeSheet();refresh()});
  $('#g1').onclick=async()=>{closeSheet();const v=await askText({title:'Byt namn',value:g.n,max:30});if(v&&v.trim()){g.n=v.trim();save();refresh()}};

@@ -1,6 +1,6 @@
 /* Familjeportalen service worker 1.0: lagrar appen offline och visar notiser som beskriver ärendet.
    Servern skickar bara en tom signal. Telefonen hämtar posten själv och avkrypterar den här lokalt. */
-const V='fp-1.1';
+const V='fp-1.2';
 const GN={"spinner": "Fidgetspinnern", "tapp": "Tryck så fort du kan", "bubblor": "Poppa bubblorna", "skaka": "Skaka mobilen", "balans": "Håll balansen", "reaktion": "Reaktionstid", "exakt": "Stoppa på 10 sekunder", "simon": "Följ mönstret", "fanga": "Fånga stjärnorna", "rakna": "Huvudräkning", "memory": "Memory", "prickar": "Räkna prickarna", "stader": "Huvudstäder", "sudoku": "Mini-sudoku", "siffer": "Sifferminne"};
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL).catch(()=>{})).then(()=>self.skipWaiting()))});
@@ -22,6 +22,7 @@ function describe(m,pl,id,known){
  if(m.kind==='chal'){const o=pl.o||{},g=GN[o.g]||'en utmaning',has=o.r&&o.r[m.frm];return{t:'Utmaningen',b:has?nm+' har gjort sitt försök i '+g:nm+' utmanar dig i '+g,tab:'utm'}}
  if(m.kind==='obj'){const o=pl.o||{},ev=pl.t==='e',w=ev?'händelsen':'listan',tab=ev?'kal':'list';
   if(pl.rm){const m=pl.t==='m';return{t:m?'Matlista':ev?'Kalender':'Listor',b:nm+' har tagit bort en delad '+(m?'matlista':ev?'händelse':'lista'),tab:m?'mat':tab}};
+  if(pl.t==='p'){const k=(known.p||[]).includes(o.id);return{t:'Kalender',b:k?nm+' har ändrat perioden "'+o.t+'"':nm+' har delat perioden "'+o.t+'" med dig',tab:'kal'}}
   if(pl.t==='m'){const k=(known.m||[]).includes(o.id);return{t:'Matlista',b:k?nm+' har ändrat matlistan "'+o.t+'"':nm+' har delat matlistan "'+o.t+'" med dig',tab:'mat'}}
   const isKnown=(ev?known.e:known.l||[]).includes(o.id);
   if(!ev){const cm=(o.cm||[]).slice(-1)[0];if(isKnown&&cm&&cm.u!==id.uid&&Date.now()-cm.t<300000)return{t:'Listor',b:cm.n+' kommenterade "'+o.t+'": '+String(cm.x).slice(0,100),tab}}

@@ -38,11 +38,11 @@ textarea.f{min-height:70px;resize:vertical}
 input[type=checkbox].cbx{appearance:none;width:24px;height:24px;border:2px solid var(--ink);border-radius:6px 5px 7px 5px;background:#fff;flex:none;margin:0;cursor:pointer;display:inline-grid;place-content:center}
 input[type=checkbox].cbx:checked{background:var(--mint)}
 input[type=checkbox].cbx:checked::after{content:'✓';font:20px var(--hand);line-height:1}
-#sheetbg{position:fixed;inset:0;background:rgba(43,58,74,.45);z-index:95;display:none}
-#sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,100%);width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:var(--paper);border:3px solid var(--ink);border-bottom:0;border-radius:26px 22px 0 0/22px 26px 0 0;z-index:96;padding:6px 14px calc(16px + env(safe-area-inset-bottom));transition:transform .22s ease;display:none}
+#sheetbg{position:fixed;inset:0;background:rgba(43,58,74,.45);z-index:110;display:none}
+#sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,100%);width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:var(--paper);border:3px solid var(--ink);border-bottom:0;border-radius:26px 22px 0 0/22px 26px 0 0;z-index:111;padding:6px 14px calc(16px + env(safe-area-inset-bottom));transition:transform .22s ease;display:none}
 #sheet.on{transform:translate(-50%,0)}
 #sheet .grab{width:56px;height:6px;border-radius:4px;background:var(--ink);margin:4px auto 10px;opacity:.35}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:98;display:none;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r2);font:17px var(--hand);max-width:92vw}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:120;display:none;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r2);font:17px var(--hand);max-width:92vw}
 #toast button{background:var(--sun);color:var(--ink);border:0;border-radius:8px;font:17px var(--hand);padding:4px 12px;cursor:pointer}
 #over{position:fixed;inset:0;z-index:90;background:var(--paper);display:none;flex-direction:column;max-width:520px;margin:0 auto;overflow-y:auto}
 .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
@@ -2402,7 +2402,7 @@ var qrcode = function() {
 }));
 </script>
 <script>'use strict';
-const VER='1.3';
+const VER='1.3.1';
 const API_DEFAULT='https://familjeportalen.skyttegrupp-ec.workers.dev';
 const APP_URL_DEFAULT='https://ryberg-hv.github.io/familjeportalen/';
 const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
@@ -3104,7 +3104,7 @@ const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platfo
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if($('#ibtn'))$('#ibtn').style.display=''});
 addEventListener('appinstalled',()=>{deferredPrompt=null;toast('Appen är installerad')});
 async function doInstall(){if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice.catch(()=>{});deferredPrompt=null;return}
- sheet('<h2>Installera appen</h2>'+(isIOS()?'<p>Tryck på <b>Dela</b>-knappen i Safari och välj <b>Lägg till på hemskärmen</b>.</p>':'<p>Öppna webbläsarens meny (tre prickar) och välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>.</p>')+'<button class="btn blk" onclick="closeSheet()">Okej</button>')}
+ sheet('<h2>Installera appen</h2>'+(isIOS()?'<p>Tryck på <b>Dela</b>-knappen (fyrkanten med pil uppåt, längst ned eller uppe till höger) och välj <b>Lägg till på hemskärmen</b>. Tryck sedan <b>Lägg till</b>. Öppna appen från hemskärmen efteråt.</p>':'<p>Öppna webbläsarens meny (tre prickar) och välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>.</p>')+'<button class="btn blk" onclick="closeSheet()">Okej</button>')}
 function setFab(fn){const f=$('#fab');if(!f)return;if(!fn){f.style.display='none';f.onclick=null}else{f.style.display='flex';f.onclick=fn}}
 function render(){setFab(null);({kal:renderKal,list:renderListor,mat:renderMat,skaf:renderPantry,utm:renderUtm,inst:renderSet})[TAB]();tabBadges()}
 function refresh(soft){if(!DB||!DB.me||!$('#view'))return;if(soft&&(sheetOpen||overOpen)){tabBadges();return}if(overOpen)return;const st=$('#view').scrollTop;render();$('#view').scrollTop=st}
@@ -3120,7 +3120,7 @@ function renderSet(){
  $('#view').innerHTML='<div class="hd"><h1>Inställningar</h1><span class="small mut">v'+VER+'</span></div>'+
  '<div class="b card row"><span class="sp"><span class="small mut">Mitt namn</span><br><span class="hand" style="font-size:24px">'+esc(DB.me.name)+'</span></span><button class="btn sm" id="sn">Ändra</button></div>'+
  (pend.length?'<h3 style="margin:10px 0 6px">Förfrågningar</h3>'+pend.map(([u,p])=>'<div class="b card" style="background:var(--sun-l)"><div class="hand" style="font-size:22px">'+esc(p.n)+' vill koppla med dig</div><div class="row" style="margin-top:8px"><button class="btn red sm sp" data-no="'+u+'">Avböj</button><button class="btn pri sm sp" data-ok="'+u+'">Godkänn</button></div></div>').join(''):'')+
- '<h3 style="margin:10px 0 6px">Koppla en person</h3><div class="b card" style="text-align:center"><div class="small mut" style="margin-bottom:6px">Visa den här koden för den du vill koppla med, eller scanna deras kod. Ni måste båda godkänna.</div><div class="qr b">'+qrSvg(linkCode())+'</div><div class="hand" style="font-size:20px;margin:4px 0 8px">'+esc(DB.me.name)+'</div><div class="row"><button class="btn pri sp" id="sc1">'+ico('cam',18)+' Scanna kod</button><button class="btn sp" id="sc2">Klistra in</button></div><button class="btn sm blk" id="sc3" style="margin-top:8px">Kopiera min kod</button>'+(sent.length?'<div class="small mut" style="margin-top:8px">Väntar på: '+sent.map(([u,s])=>esc(s.n)).join(', ')+'</div>':'')+'</div>'+
+ '<h3 style="margin:10px 0 6px">Koppla en person</h3><div class="b card" style="text-align:center"><div class="small mut" style="margin-bottom:6px">Visa den här koden för den du vill koppla med, eller scanna deras kod. Scanna med knappen <b>Scanna kod</b> här i appen, inte med telefonens vanliga kamera. Ni måste båda godkänna.</div><div class="qr b">'+qrSvg(linkCode())+'</div><div class="hand" style="font-size:20px;margin:4px 0 8px">'+esc(DB.me.name)+'</div><div class="row"><button class="btn pri sp" id="sc1">'+ico('cam',18)+' Scanna kod</button><button class="btn sp" id="sc2">Klistra in</button></div><button class="btn sm blk" id="sc3" style="margin-top:8px">Kopiera min kod</button>'+(sent.length?'<div class="small mut" style="margin-top:8px">Väntar på: '+sent.map(([u,s])=>esc(s.n)).join(', ')+'</div>':'')+'</div>'+
  '<h3 style="margin:10px 0 6px">Kopplade personer</h3>'+(ps.length?ps.map(p=>'<div class="b card row" data-p="'+p.u+'" style="cursor:pointer"><span class="sp hand" style="font-size:22px">'+esc(p.n)+'</span>'+gOf(p.u).map(g=>'<span class="dot" style="background:'+g.c+'"></span>').join('')+ico('r',18)+'</div>').join(''):'<div class="small mut" style="margin-bottom:8px">Ingen är kopplad än.</div>')+
  '<h3 style="margin:10px 0 6px">Grupper</h3>'+DB.groups.map(g=>'<div class="b card row" data-g="'+g.id+'" style="cursor:pointer"><span class="dot" style="background:'+g.c+';width:16px;height:16px"></span><span class="sp hand" style="font-size:20px">'+esc(g.n)+'</span><span class="small mut">'+ps.filter(p=>(p.g||[]).includes(g.id)).length+' personer</span></div>').join('')+'<button class="btn sm" id="ng">'+ico('plus',16)+' Ny grupp</button>'+
  '<h3 style="margin:14px 0 6px">Sprid appen</h3><div class="b card" style="text-align:center"><div class="small mut" style="margin-bottom:6px">Låt någon scanna den här koden för att hämta appen.</div><div class="qr b">'+qrSvg(appUrl())+'</div><div class="row" style="margin-top:8px"><button class="btn sm sp" id="ds">Dela länken</button><button class="btn sm sp" id="dc">Kopiera</button></div></div>'+
@@ -3181,7 +3181,8 @@ let swT=0;function swSync(){clearTimeout(swT);swT=setTimeout(async()=>{if(!DB||!
 const _saveNow=saveNow;saveNow=function(){_saveNow();swSync()};
 async function boot(){
  loadDB();
- const h=location.hash.match(/k=([A-Za-z0-9_-]+)/);if(h){sessionStorage.setItem('fp_link',h[1]);history.replaceState(null,'',location.pathname+location.search)}
+ const h=location.hash.match(/k=([A-Za-z0-9_-]+)/);if(h){sessionStorage.setItem('fp_link',h[1]);history.replaceState(null,'',location.pathname+location.search);
+  if(isIOS()&&!isStandalone())setTimeout(()=>{const code=h[1];sheet('<h2>Koppling på iPhone</h2><p>På iPhone har appen på hemskärmen och Safari <b>skilda konton</b>. Koppla i appen på hemskärmen:</p><ol style="padding-left:20px;line-height:1.5"><li>Tryck <b>Kopiera koden</b>.</li><li>Lägg appen på hemskärmen (Dela, sedan Lägg till på hemskärmen) och öppna den därifrån.</li><li>Gå till Inställningar, <b>Klistra in</b>, och klistra in koden.</li></ol><textarea class="f" id="ihq" readonly rows="3" style="font-size:12px">'+esc(code)+'</textarea><div class="row" style="margin-top:10px"><button class="btn pri sp" id="ihc">Kopiera koden</button><button class="btn sp" id="ihx">Fortsätt här</button></div>');$('#ihc').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Koden är kopierad')}catch(e){$('#ihq').select();toast('Markera och kopiera koden ovan')}};$('#ihx').onclick=()=>closeSheet()},900)}
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='go'){go(e.data.tab||'kal');poll()}});
  if(!DB||!DB.me){welcome();return}

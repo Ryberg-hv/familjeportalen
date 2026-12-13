@@ -38,11 +38,11 @@ textarea.f{min-height:70px;resize:vertical}
 input[type=checkbox].cbx{appearance:none;width:24px;height:24px;border:2px solid var(--ink);border-radius:6px 5px 7px 5px;background:#fff;flex:none;margin:0;cursor:pointer;display:inline-grid;place-content:center}
 input[type=checkbox].cbx:checked{background:var(--mint)}
 input[type=checkbox].cbx:checked::after{content:'✓';font:20px var(--hand);line-height:1}
-#sheetbg{position:fixed;inset:0;background:rgba(43,58,74,.45);z-index:50;display:none}
-#sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,100%);width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:var(--paper);border:3px solid var(--ink);border-bottom:0;border-radius:26px 22px 0 0/22px 26px 0 0;z-index:51;padding:6px 14px calc(16px + env(safe-area-inset-bottom));transition:transform .22s ease;display:none}
+#sheetbg{position:fixed;inset:0;background:rgba(43,58,74,.45);z-index:95;display:none}
+#sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,100%);width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:var(--paper);border:3px solid var(--ink);border-bottom:0;border-radius:26px 22px 0 0/22px 26px 0 0;z-index:96;padding:6px 14px calc(16px + env(safe-area-inset-bottom));transition:transform .22s ease;display:none}
 #sheet.on{transform:translate(-50%,0)}
 #sheet .grab{width:56px;height:6px;border-radius:4px;background:var(--ink);margin:4px auto 10px;opacity:.35}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:none;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r2);font:17px var(--hand);max-width:92vw}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:98;display:none;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r2);font:17px var(--hand);max-width:92vw}
 #toast button{background:var(--sun);color:var(--ink);border:0;border-radius:8px;font:17px var(--hand);padding:4px 12px;cursor:pointer}
 #over{position:fixed;inset:0;z-index:90;background:var(--paper);display:none;flex-direction:column;max-width:520px;margin:0 auto;overflow-y:auto}
 .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
@@ -90,6 +90,9 @@ input[type=checkbox].cbx:checked::after{content:'✓';font:20px var(--hand);line
 .hero{text-align:center;padding:24px 10px}
 .hero svg.logo{width:120px;height:120px}
 @media(min-width:700px){body{background:#EFE8D8 radial-gradient(#e2d9c3 1.2px,transparent 1.2px) 0 0/18px 18px}}
+
+.hs{overflow-x:auto;white-space:nowrap;padding-bottom:4px;-webkit-overflow-scrolling:touch}.hs .chip{margin-right:6px}
+.tab{font-size:12px}
 
 @keyframes inR{from{transform:translateX(36px);opacity:0}to{transform:none;opacity:1}}@keyframes inL{from{transform:translateX(-36px);opacity:0}to{transform:none;opacity:1}}
 #lock{padding:12px;position:fixed;inset:0;z-index:100;background:var(--paper);display:none;align-items:center;justify-content:center;overflow:auto}
@@ -2394,8 +2397,8 @@ var qrcode = function() {
 }));
 </script>
 <script>'use strict';
-const VER='1.0';
-const API_DEFAULT='';
+const VER='1.1';
+const API_DEFAULT='https://familjeportalen.skyttegrupp-ec.workers.dev';
 const APP_URL_DEFAULT='https://ryberg-hv.github.io/familjeportalen/';
 const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2417,11 +2420,13 @@ const DN=['mån','tis','ons','tors','fre','lör','sön'],DNL=['måndag','tisdag'
 const dnIdx=d=>(d.getDay()+6)%7;
 /* ---------- ikoner ---------- */
 const IC={cal:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',list:'<path d="M9.5 6h11M9.5 12h11M9.5 18h11"/><path d="M3.5 6l1.4 1.4L7 5M3.5 12l1.4 1.4L7 11M3.5 18l1.4 1.4L7 17"/>',basket:'<path d="M3 10h18l-2 9.5H5z"/><path d="M8 10l3-6M16 10l-3-6"/>',trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/>',gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',plus:'<path d="M12 4.5v15M4.5 12h15"/>',l:'<path d="M14.5 5l-7 7 7 7"/>',r:'<path d="M9.5 5l7 7-7 7"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',trash:'<path d="M4.5 7h15M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',share:'<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="6" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M8.3 11l7-3.8M8.3 13l7 3.8"/>',clip:'<path d="M18 11l-6.5 6.5a4 4 0 0 1-5.7-5.7L13 4.8a2.7 2.7 0 0 1 3.8 3.8l-7 7a1.4 1.4 0 0 1-2-2l6.3-6.3"/>',bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5"/>',qr:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3M20 14v1M14 20h2M18 18v2h2"/>',cam:'<path d="M3.5 8h4l1.5-2.5h6L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.5"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',dots:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',up:'<path d="M5 14.5l7-7 7 7"/>',down:'<path d="M5 9.5l7 7 7-7"/>',cart:'<path d="M3 4h3l2.5 11h9l2-8H7"/><circle cx="10" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',file:'<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>',edit:'<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/>',bolt:'<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',brain:'<path d="M9 5a3 3 0 0 0-3 3 3 3 0 0 0-1 5 3 3 0 0 0 3 4 3 3 0 0 0 6 1V5a3 3 0 0 0-5 0zM15 5a3 3 0 0 1 3 3 3 3 0 0 1 1 5 3 3 0 0 1-3 4"/>',spin:'<circle cx="12" cy="12" r="2"/><circle cx="12" cy="5" r="3"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="16" r="3"/>',home:'<path d="M3.5 12L12 4l8.5 8M6 10.5V20h12v-9.5"/>'};
+IC.minus='<path d="M5 12h14"/>';
+IC.fork='<path d="M7 3v6a2.5 2.5 0 0 0 5 0V3M9.5 3v18M18 3c-2.5 1.5-3.5 4-3.5 7.5H18V21"/>';
 const ico=(n,s)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'+(s?' style="width:'+s+'px;height:'+s+'px"':'')+' aria-hidden="true">'+IC[n]+'</svg>';
 const LOGO='<svg class="logo" viewBox="0 0 240 240" aria-hidden="true"><defs><path id="hrt" d="M0 17C-26-2-22-26 0-12C22-26 26-2 0 17Z"/></defs><g stroke="#2B3A4A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="224" height="224" rx="54" fill="#FBF7F0"/><path d="M42 118L120 50 198 119 193 200Q120 210 47 201Z" fill="#A8DDB5"/><path d="M34 122L120 44 206 123" fill="none" stroke-width="8"/><use href="#hrt" transform="translate(103 144) rotate(-18) scale(1.45)" fill="#F26B5E"/><use href="#hrt" transform="translate(140 158) rotate(18) scale(1.45)" fill="#8EC5FC"/></g></svg>';
 /* ---------- lagring ---------- */
 let DB=null;const LSK='fp_db_v1';
-const newDB=()=>({v:1,me:null,pin:null,set:{lock:true,api:'',app:'',push:false,sort:'namn'},people:{},groups:[],pend:{},sent:{},ev:[],ls:[],pan:{items:[]},chal:[],out:[],since:0,reg:false,shown:{}});
+const newDB=()=>({v:1,me:null,pin:null,set:{lock:true,api:'',app:'',push:false,sort:'namn'},people:{},groups:[],pend:{},sent:{},ev:[],ls:[],ml:[],rec:[],pan:{items:[]},chal:[],out:[],since:0,reg:false,shown:{}});
 function loadDB(){try{DB=JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){DB=null}if(DB){const n=newDB();Object.keys(n).forEach(k=>{if(DB[k]===undefined)DB[k]=n[k]});Object.keys(n.set).forEach(k=>{if(DB.set[k]===undefined)DB.set[k]=n.set[k]})}}
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,150)};
 function saveNow(){clearTimeout(saveT);try{localStorage.setItem(LSK,JSON.stringify(DB))}catch(e){toast('Lagringen är full. Ta bort filer eller gammal data.')}}
@@ -2485,7 +2490,7 @@ async function handleMsg(m){
  if(m.kind==='chal')return inChal(f,pl);
 }
 /* ---------- delade objekt: händelser (e), listor (l) ---------- */
-const colOf=t=>t==='e'?DB.ev:DB.ls;
+const colOf=t=>t==='e'?DB.ev:t==='m'?DB.ml:DB.ls;
 const permOf=(o,u)=>{u=u||me();if(o.owner===u)return'o';const s=(o.sh||[]).find(x=>x.u===u);return s?s.p:''};
 const canEdit=o=>{const p=permOf(o);return p==='o'||p==='r'};
 const canCmt=o=>{const p=permOf(o);return p==='o'||p==='r'||p==='k'};
@@ -2573,7 +2578,7 @@ function renderKal(){
  else{const y=CAL.anchor.getFullYear();body='<div class="yg">';for(let mo=0;mo<12;mo++){const f=new Date(y,mo,1),n=new Date(y,mo+1,0).getDate(),off=dnIdx(f);let g='';for(let i=0;i<off;i++)g+='<span></span>';for(let d=1;d<=n;d++){const ds=y+'-'+pad(mo+1)+'-'+pad(d);g+='<span class="'+(ds===td?'td':evsOn(ds).length?'has':'')+'">'+d+'</span>'}body+='<div class="b ym" data-mo="'+mo+'"><h3>'+MN[mo][0].toUpperCase()+MN[mo].slice(1)+'</h3><div class="g">'+g+'</div></div>'}body+='</div>'}
  $('#view').innerHTML='<div class="hd"><h1>'+esc(tt)+'</h1><span class="hand" style="font-size:17px">'+esc(sub)+'</span></div>'+
   '<div class="b seg">'+[['dag','Dag'],['vecka','Vecka'],['manad','Månad'],['ar','År']].map(x=>'<button data-v="'+x[0]+'" class="'+(v===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'+
-  '<div class="row" style="margin:-2px 0 8px"><button class="ib" id="cp" aria-label="Föregående">'+ico('l')+'</button><div class="sp hand" style="text-align:center;font-size:15px;color:var(--mut)">svep åt sidan för att bläddra</div><button class="btn sm" id="ct">Idag</button><button class="ib" id="cn" aria-label="Nästa">'+ico('r')+'</button></div>'+
+  '<div class="row" style="margin:-2px 0 8px"><button class="ib" id="cp" aria-label="Föregående">'+ico('l')+'</button><div class="sp hand" style="text-align:center;font-size:15px;color:var(--mut)">svep uppåt eller nedåt för att bläddra</div><button class="btn sm" id="ct">Idag</button><button class="ib" id="cn" aria-label="Nästa">'+ico('r')+'</button></div>'+
   '<div class="cv" style="animation:'+(CAL.dir>0?'inR':CAL.dir<0?'inL':'none')+' .22s ease">'+body+'</div>';CAL.dir=0;
  $$('#view [data-v]').forEach(b=>b.onclick=()=>{CAL.view=b.dataset.v;renderKal()});
  $('#cp').onclick=()=>calShift(-1);$('#cn').onclick=()=>calShift(1);$('#ct').onclick=()=>{CAL.anchor=new Date();renderKal()};
@@ -2582,7 +2587,12 @@ function renderKal(){
  $$('#view [data-mo]').forEach(b=>b.onclick=()=>{CAL.anchor=new Date(CAL.anchor.getFullYear(),+b.dataset.mo,1);CAL.view='manad';renderKal()});
  setFab(()=>{const n=new Date(),a=CAL.anchor;let d=a;if(CAL.view==='vecka'&&ymd(mon(a))===ymd(mon(n)))d=n;if(CAL.view==='manad'&&a.getMonth()===n.getMonth()&&a.getFullYear()===n.getFullYear())d=n;evEdit(null,ymd(d))});
 }
-(function swipe(){let x0=null,y0=0;document.addEventListener('touchstart',e=>{if(TAB!=='kal'||sheetOpen||overOpen||!e.target.closest('#view')){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});document.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)calShift(dx<0?1:-1)},{passive:true});document.addEventListener('keydown',e=>{if(TAB==='kal'&&!sheetOpen&&!overOpen&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(e.key==='ArrowLeft')calShift(-1);if(e.key==='ArrowRight')calShift(1)}})})();
+(function swipe(){let t0=null;
+ document.addEventListener('touchstart',e=>{t0=null;if(sheetOpen||overOpen||!e.target.closest('#view')||e.touches.length!==1)return;if(e.target.closest('input,textarea,select,.hs,.noswipe,[data-p],[data-m]'))return;const v=$('#view');t0={x:e.touches[0].clientX,y:e.touches[0].clientY,top:v.scrollTop<=2,bot:v.scrollTop+v.clientHeight>=v.scrollHeight-3}},{passive:true});
+ document.addEventListener('touchend',e=>{if(!t0)return;const s=t0;t0=null;const dx=e.changedTouches[0].clientX-s.x,dy=e.changedTouches[0].clientY-s.y,ax=Math.abs(dx),ay=Math.abs(dy);
+  if(ax>70&&ax>ay*1.6){const i=TABS.findIndex(t=>t[0]===TAB),n=i+(dx<0?1:-1);if(n>=0&&n<TABS.length)go(TABS[n][0]);return}
+  if(TAB==='kal'&&ay>70&&ay>ax*1.6){const edge=CAL.view==='manad'||CAL.view==='ar'||(dy<0?s.bot:s.top);if(edge)calShift(dy<0?1:-1)}},{passive:true});
+ document.addEventListener('keydown',e=>{if(TAB==='kal'&&!sheetOpen&&!overOpen&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(e.key==='ArrowLeft')calShift(-1);if(e.key==='ArrowRight')calShift(1)}})})();
 function evView(id){
  const e=DB.ev.find(x=>x.id===id);if(!e)return;const own=e.owner===me(),ed=canEdit(e);
  const d1=pd(e.d),d2=e.d2?pd(e.d2):null,dt=DNL[dnIdx(d1)]+' '+d1.getDate()+' '+MN[d1.getMonth()]+(d2?' – '+DNL[dnIdx(d2)]+' '+d2.getDate()+' '+MN[d2.getMonth()]:'');
@@ -2712,6 +2722,137 @@ function pShop(){
  $$('#sheet [data-l]').forEach(b=>b.onclick=()=>add(DB.ls.find(x=>x.id===b.dataset.l)));
  $('#pnl').onclick=()=>add({id:rid(9),owner:me(),t:'Inköp',items:[],cm:[],sh:[],upd:0})}
 
+/* ---------- Matlista ---------- */
+const MD=['Måndag','Tisdag','Onsdag','Torsdag','Fredag','Lördag','Söndag'],MEALS=['Frukost','Lunch','Middag','Mellanmål'];
+let MV={};
+const nrm=s=>String(s||'').trim().toLowerCase();
+const mNum=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?Math.round(n*100)/100:0};
+const matW=o=>o.rot?Math.max(1,o.rot):1;
+function matCur(o){if(!o.rot)return 0;const d=Math.round((mon(new Date())-mon(pd(o.start)))/604800000);return((d%o.rot)+o.rot)%o.rot}
+const mKey=(w,d,m)=>w+'|'+d+'|'+m;
+const mDishes=(o,k)=>(o.p&&o.p[k])||[];
+function pMatch(ing){const n=nrm(ing.x);if(!n)return null;const L=DB.pan.items;return L.find(i=>nrm(i.n)===n)||L.find(i=>{const m=nrm(i.n);return n.length>=3&&m.length>=3&&(m.startsWith(n)||n.startsWith(m))})||null}
+function pStatus(ing,sc){const it=pMatch(ing),need=ing.q*sc;if(!it)return{k:'none'};if(ing.u&&it.u!==ing.u)return{k:'unit',it};if(!ing.q)return{k:'ok',it};return it.q>=need?{k:'ok',it}:{k:'low',it,miss:need-it.q}}
+/* summerar ingredienser och drar av det som finns i skafferiet */
+function matNeeds(dishes){const M=new Map();dishes.forEach(d=>{const sc=1;(d.ing||[]).forEach(g=>{if(!nrm(g.x))return;const k=nrm(g.x)+'|'+(g.u||'');const e=M.get(k)||{x:g.x,q:0,u:g.u||''};e.q+=(g.q||0)*sc;M.set(k,e)})});
+ const out=[];M.forEach(e=>{const it=pMatch(e);let q=e.q;if(it&&(!e.u||it.u===e.u))q=Math.max(0,e.q-it.q);else if(it&&!e.q)q=0;if(q>0||(!e.q&&!it))out.push({x:e.x,q:Math.round(q*100)/100,u:e.u})});return out}
+function matShop(items,title){
+ if(!items.length){toast('Allt finns redan i skafferiet');return}
+ const mine=DB.ls.filter(canEdit);
+ sheet('<h2>'+esc(title||'Inköpslista')+'</h2><p class="mut small">'+items.map(i=>esc(i.x)).join(', ')+'</p><div class="small mut">Lägg varorna i</div>'+mine.map(o=>'<button class="btn blk" data-l="'+o.id+'" style="margin-bottom:8px;justify-content:flex-start">'+esc(o.t)+'</button>').join('')+'<button class="btn pri blk" id="pnl">'+ico('plus',18)+' Ny lista "Inköp"</button>');
+ const add=async o=>{const have=(o.items||[]).map(x=>x.x.toLowerCase());let n=0;items.forEach(i=>{const tx=i.q?i.x+', '+pFmt(i.q)+(i.u?' '+i.u:''):i.x;if(have.some(h=>h===tx.toLowerCase()||h.startsWith(i.x.toLowerCase()+',')))return;o.items=o.items||[];o.items.push({id:rid(6),x:tx,d:false,by:me()});n++});await saveObj('l',o);closeSheet();toast(n+' varor lagda i '+o.t)};
+ $$('#sheet [data-l]').forEach(b=>b.onclick=()=>add(DB.ls.find(x=>x.id===b.dataset.l)));
+ $('#pnl').onclick=()=>add({id:rid(9),owner:me(),t:'Inköp',items:[],cm:[],sh:[],upd:0})}
+
+function renderMat(){
+ const L=DB.ml.slice().sort((a,b)=>(b.upd||0)-(a.upd||0));
+ $('#view').innerHTML='<div class="hd"><h1>Matlista</h1><button class="btn sm" id="mrb">Receptbank</button></div>'+
+ (L.length?L.map(o=>{const own=o.owner===me();return'<div class="b card" data-m="'+o.id+'" style="cursor:pointer;'+(!own?'background:var(--sky-l)':(o.sh&&o.sh.length?'background:var(--mint-l)':''))+'"><div class="row"><span class="hand sp" style="font-size:22px">'+esc(o.t)+'</span><span class="small mut">'+(o.rot?'Vecka '+(matCur(o)+1)+' av '+o.rot:'En lista')+'</span></div><div class="small mut">'+(!own?'Delad av '+esc(pName(o.owner)):(o.sh&&o.sh.length?'Delad med '+o.sh.length:(o.rot?'Roterar över '+o.rot+(o.rot===1?' vecka':' veckor'):'Utan rotation')))+'</div></div>'}).join(''):'<div class="b card hero" style="text-align:center"><div class="hand" style="font-size:24px">Ingen matlista än</div><div class="small mut" style="margin-top:4px">Tryck på plusknappen. Välj om listan ska rotera över 1–10 veckor eller vara en vanlig lista.</div></div>');
+ $$('#view [data-m]').forEach(c=>c.onclick=()=>openMat(c.dataset.m));$('#mrb').onclick=matBank;
+ setFab(()=>matSettings(null))}
+
+/* skapa/ändra matlista */
+function matSettings(o){
+ const st={n:o?o.t:'',rot:o&&o.rot?o.rot:0,wk:o&&o.rot?matCur(o)+1:1,meals:o?(o.meals||['Middag']).slice():['Middag'],mode:o?(o.rot?'rot':'one'):'rot'};if(!st.rot)st.rot=4;
+ const rd=()=>{if($('#mn'))st.n=$('#mn').value;if($('#mr'))st.rot=+$('#mr').value;if($('#mw'))st.wk=+$('#mw').value};
+ const draw=()=>{const all=[...MEALS,...st.meals.filter(m=>!MEALS.includes(m))];
+  sheet('<h2>'+(o?'Inställningar':'Ny matlista')+'</h2><label class="l">Namn</label><input class="f" id="mn" maxlength="60" placeholder="t.ex. Vår matlista" value="'+esc(st.n)+'">'+
+  '<div class="b seg" style="margin:10px 0"><button data-md="rot" class="'+(st.mode==='rot'?'on':'')+'">Roterar</button><button data-md="one" class="'+(st.mode==='one'?'on':'')+'">En lista</button></div>'+
+  (st.mode==='rot'?'<div class="small mut">Listan upprepas automatiskt. Veckorna byts varje måndag.</div><label class="l">Antal veckor (1–10)</label><select class="f" id="mr">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'" '+(st.rot===i+1?'selected':'')+'>'+(i+1)+(i?' veckor':' vecka')+'</option>').join('')+'</select><label class="l">Vilken vecka i rotationen är det nu?</label><select class="f" id="mw">'+Array.from({length:st.rot},(_,i)=>'<option value="'+(i+1)+'" '+(st.wk===i+1?'selected':'')+'>Vecka '+(i+1)+'</option>').join('')+'</select>':'<div class="small mut">En lista utan rotation: en enda vecka som du skriver själv.</div>')+
+  '<label class="l">Måltider per dag</label><div>'+all.map(m=>'<span class="chip '+(st.meals.includes(m)?'on':'')+'" data-ml="'+esc(m)+'">'+esc(m)+'</span>').join('')+'<span class="chip" id="mea">'+ico('plus',14)+' Egen</span></div>'+
+  '<div class="row" style="margin-top:14px"><button class="btn sp" id="mc">Avbryt</button><button class="btn pri sp" id="ms">'+(o?'Spara':'Skapa')+'</button></div>');
+  $$('#sheet [data-md]').forEach(b=>b.onclick=()=>{rd();st.mode=b.dataset.md;draw()});
+  if($('#mr'))$('#mr').onchange=()=>{rd();st.wk=Math.min(st.wk,st.rot);draw()};
+  $$('#sheet [data-ml]').forEach(c=>c.onclick=()=>{rd();const m=c.dataset.ml;st.meals=st.meals.includes(m)?st.meals.filter(x=>x!==m):[...st.meals,m];draw()});
+  $('#mea').onclick=async()=>{rd();closeSheet();const v=await askText({title:'Egen måltid',ph:'t.ex. Kvällsfika',max:20,ok:'Lägg till'});if(v&&v.trim()&&!st.meals.includes(v.trim()))st.meals.push(v.trim());draw()};
+  $('#mc').onclick=()=>closeSheet();
+  $('#ms').onclick=async()=>{rd();const nm=st.n.trim();if(!nm){toast('Skriv ett namn');return}if(!st.meals.length){toast('Välj minst en måltid');return}
+   const x=o||{id:rid(9),owner:me(),t:'',cm:[],sh:[],upd:0,p:{}};x.t=nm;x.meals=st.meals;
+   if(st.mode==='rot'){x.rot=st.rot;const s=mon(new Date());s.setDate(s.getDate()-7*(st.wk-1));x.start=ymd(s)}else{x.rot=0;x.start=''}
+   if(o&&MV[x.id]!=null)delete MV[x.id];closeSheet();await saveObj('m',x);if(o)openMat(x.id);else openMat(x.id)}};
+ draw()}
+
+function openMat(id){
+ const draw=()=>{
+  const o=DB.ml.find(x=>x.id===id);if(!o){closeOver();return}const ed=canEdit(o),own=o.owner===me(),n=matW(o),cur=matCur(o);
+  if(MV[id]==null||MV[id]>=n)MV[id]=cur;const w=MV[id],meals=o.meals||['Middag'];
+  const mo=mon(new Date()),isNow=!o.rot||w===cur,today=((new Date().getDay()+6)%7);
+  const dayCard=d=>{const dt=new Date(mo);dt.setDate(dt.getDate()+d);const hi=o.rot&&w===cur&&d===today;
+   return'<div class="b card" style="'+(hi?'background:var(--sun-l)':'')+'"><div class="row"><span class="hand sp" style="font-size:21px">'+MD[d]+'</span>'+(o.rot&&w===cur?'<span class="small mut">'+dt.getDate()+' '+MN[dt.getMonth()].slice(0,3)+'</span>':'')+'</div>'+
+   meals.map(m=>{const k=mKey(w,d,m),ds=mDishes(o,k);return'<div class="row" style="padding:4px 0;align-items:flex-start;border-top:1.5px dashed #cfc6b0"><span class="small mut" style="min-width:68px;padding-top:6px">'+esc(m)+'</span><div class="sp">'+(ds.length?ds.map((x,i)=>'<span class="chip" data-d="'+k+'#'+i+'">'+esc(x.n)+'</span>').join(''):(ed?'':'<span class="small mut">–</span>'))+'</div>'+(ed?'<button class="ib" data-a="'+k+'" aria-label="Lägg till maträtt" style="width:34px;height:34px">'+ico('plus',18)+'</button>':'')+'</div>'}).join('')+'</div>'};
+  over('<div style="padding:12px 12px 100px;flex:1"><div class="row" style="margin-bottom:6px"><button class="ib" id="mb" aria-label="Tillbaka">'+ico('l')+'</button><h2 class="sp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(o.t)+'</h2><button class="ib" id="mm" aria-label="Meny">'+ico('dots')+'</button></div>'+
+  '<div class="small mut" style="margin-bottom:8px">'+(own?(o.sh&&o.sh.length?'Delad med '+o.sh.map(s=>esc(s.n)+' ('+({l:'läsa',r:'redigera'})[s.p]+')').join(', '):'Bara jag ser den här'):'Delad av '+esc(pName(o.owner))+' · du kan '+(ed?'redigera':'läsa'))+'</div>'+
+  (o.rot?'<div class="hs" style="margin-bottom:6px">'+Array.from({length:n},(_,i)=>'<span class="chip '+(i===w?'on':'')+'" data-w="'+i+'">V'+(i+1)+(i===cur?' ●':'')+'</span>').join('')+'</div><div class="small mut" style="margin-bottom:8px">Vecka '+(w+1)+' av '+n+(w===cur?' · pågår nu':'')+'</div>':'<div class="small mut" style="margin-bottom:8px">Utan rotation</div>')+
+  MD.map((_,d)=>dayCard(d)).join('')+'</div>');
+  $('#mb').onclick=closeOver;
+  $$('#over [data-w]').forEach(c=>c.onclick=()=>{MV[id]=+c.dataset.w;draw()});
+  $$('#over [data-a]').forEach(b=>b.onclick=()=>matAdd(o,b.dataset.a,draw));
+  $$('#over [data-d]').forEach(c=>c.onclick=()=>{const[k,i]=c.dataset.d.split('#');matDish(o.id,k,+i)});
+  $('#mm').onclick=()=>{sheet('<h2>'+esc(o.t)+'</h2>'+(ed?'<button class="btn blk" id="m1" style="margin-bottom:8px">'+ico('edit',18)+' Inställningar</button>':'')+'<button class="btn blk" id="m2" style="margin-bottom:8px">'+ico('basket',18)+' Skapa inköpslista</button>'+(own?'<button class="btn blk" id="m3" style="margin-bottom:8px">'+ico('share',18)+' Dela</button>':'')+'<button class="btn red blk" id="m4">'+ico('trash',18)+' '+(own?'Ta bort':'Ta bort hos mig')+'</button>');
+   const g=i=>$('#'+i);if(g('m1'))g('m1').onclick=()=>{closeSheet();matSettings(o)};
+   g('m2').onclick=()=>{const all=()=>{const a=[];Object.keys(o.p||{}).forEach(k=>{const[kw]=k.split('|');if(+kw<n&&(o.meals||[]).includes(k.split('|')[2]))a.push(...o.p[k])});return a},wk=()=>{const a=[];Object.keys(o.p||{}).forEach(k=>{const p=k.split('|');if(+p[0]===w&&(o.meals||[]).includes(p[2]))a.push(...o.p[k])});return a};
+    if(!o.rot){closeSheet();matShop(matNeeds(all()),'Inköpslista');return}
+    sheet('<h2>Inköpslista för</h2><button class="btn blk" id="s1" style="margin-bottom:8px">Veckan som visas (V'+(w+1)+')</button><button class="btn blk" id="s2">Hela rotationen ('+n+(n===1?' vecka':' veckor')+')</button>');
+    $('#s1').onclick=()=>{closeSheet();matShop(matNeeds(wk()),'Inköpslista V'+(w+1))};$('#s2').onclick=()=>{closeSheet();matShop(matNeeds(all()),'Inköpslista, hela rotationen')}};
+   if(g('m3'))g('m3').onclick=()=>shareSheet('m',o,()=>draw());
+   g('m4').onclick=async()=>{closeSheet();if(await confirmBox(own?'Ta bort matlistan "'+o.t+'"?':'Ta bort matlistan hos dig?','Ta bort',true)){await delObj('m',o);closeOver()}}}};
+ draw()}
+
+/* lägg till maträtt på en plats */
+function matAdd(o,k,after){
+ const bank=DB.rec.slice().sort((a,b)=>a.n.localeCompare(b.n,'sv'));let q='';
+ const put=async dish=>{o.p=o.p||{};(o.p[k]=o.p[k]||[]).push(dish);closeSheet();await saveObj('m',o);after()};
+ const draw=()=>{const f=bank.filter(d=>!q||nrm(d.n).includes(nrm(q)));
+  sheet('<h2>Lägg till maträtt</h2><div class="row"><input class="f" id="mdn" placeholder="Skriv namn på maträtten" maxlength="80" value="'+esc(q)+'"><button class="btn pri" id="mda">'+ico('plus',20)+'</button></div>'+
+  '<div class="small mut" style="margin:10px 0 4px">Receptbanken</div>'+(f.length?f.map(d=>'<button class="btn blk" data-b="'+d.id+'" style="margin-bottom:6px;justify-content:flex-start">'+esc(d.n)+'</button>').join(''):'<div class="small mut">'+(bank.length?'Inget som matchar.':'Tom. Spara en maträtt i receptbanken från dess egen vy.')+'</div>'));
+  $('#mdn').oninput=e=>{q=e.target.value;const p=e.target.selectionStart;draw();const i=$('#mdn');i.focus();i.setSelectionRange(p,p)};
+  const add=()=>{const v=$('#mdn').value.trim();if(!v)return;put({id:rid(6),n:v,por:4,ing:[],rec:''})};$('#mda').onclick=add;$('#mdn').onkeydown=e=>{if(e.key==='Enter')add()};
+  $$('#sheet [data-b]').forEach(b=>b.onclick=()=>{const d=bank.find(x=>x.id===b.dataset.b);put(JSON.parse(JSON.stringify({...d,id:rid(6),ing:(d.ing||[]).map(g=>({...g,id:rid(5)}))})))})};
+ draw()}
+
+/* maträttens vy */
+function matDish(id,k,i,por){
+ const o=DB.ml.find(x=>x.id===id);if(!o)return;const dish=mDishes(o,k)[i];if(!dish){openMat(id);return}const ed=canEdit(o);
+ const base=dish.por||4;por=por||base;const sc=por/base;
+ const rows=(dish.ing||[]).map(g=>{const s=pStatus(g,sc),q=g.q?pFmt(Math.round(g.q*sc*100)/100):'';const tag=s.k==='ok'?'<span class="small" style="color:#2e8b6a">finns</span>':s.k==='low'?'<span class="small" style="color:#c0392b">saknas '+pFmt(Math.round(s.miss*100)/100)+(g.u?' '+g.u:'')+'</span>':s.k==='unit'?'<span class="small mut">annan enhet</span>':'<span class="small" style="color:#c0392b">saknas</span>';
+  return'<div class="row" style="padding:6px 0;border-bottom:1.5px dashed #cfc6b0"><span class="sp" style="font-size:18px">'+esc(g.x)+'</span><span class="mut">'+q+(g.u?' '+esc(g.u):'')+'</span>'+tag+'</div>'}).join('');
+ over('<div style="padding:12px 12px 100px;flex:1"><div class="row" style="margin-bottom:6px"><button class="ib" id="db" aria-label="Tillbaka">'+ico('l')+'</button><h2 class="sp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(dish.n)+'</h2></div>'+
+ '<div class="b card"><div class="row"><span class="sp">Portioner</span><button class="ib" id="pm" aria-label="Färre">'+ico('minus')+'</button><b class="hand" style="font-size:24px;min-width:34px;text-align:center">'+por+'</b><button class="ib" id="pp" aria-label="Fler">'+ico('plus')+'</button></div></div>'+
+ '<h3 style="margin:12px 0 6px">Ingredienser</h3><div class="b card">'+(rows||'<div class="small mut">Inga ingredienser inlagda.</div>')+'</div>'+
+ '<h3 style="margin:12px 0 6px">Recept</h3><div class="b card" style="white-space:pre-wrap;font-size:17px">'+(dish.rec?esc(dish.rec):'<span class="small mut">Inget recept inlagt.</span>')+'</div>'+
+ '<div style="margin-top:14px">'+(ed?'<button class="btn pri blk" id="de" style="margin-bottom:8px">'+ico('edit',18)+' Ändra maträtt</button>':'')+'<button class="btn blk" id="dn" style="margin-bottom:8px">'+ico('basket',18)+' Lägg saknade varor på inköpslista</button><button class="btn blk" id="ds" style="margin-bottom:8px">'+ico('check',18)+' Spara i receptbanken</button>'+(ed?'<button class="btn red blk" id="dx">'+ico('trash',18)+' Ta bort från dagen</button>':'')+'</div></div>');
+ $('#db').onclick=()=>openMat(id);
+ $('#pm').onclick=()=>matDish(id,k,i,Math.max(1,por-1));$('#pp').onclick=()=>matDish(id,k,i,Math.min(40,por+1));
+ $('#dn').onclick=()=>{const sd={...dish,ing:(dish.ing||[]).map(g=>({...g,q:Math.round(g.q*sc*100)/100}))};matShop(matNeeds([sd]),'Saknas för '+dish.n)};
+ $('#ds').onclick=()=>{const c=JSON.parse(JSON.stringify(dish));c.id=rid(6);const j=DB.rec.findIndex(x=>nrm(x.n)===nrm(c.n));if(j>=0)DB.rec[j]=c;else DB.rec.push(c);save();toast(j>=0?'Receptet i receptbanken är uppdaterat':'Sparad i receptbanken')};
+ if($('#de'))$('#de').onclick=()=>matDishEdit(dish,async()=>{await saveObj('m',o);matDish(id,k,i)});
+ if($('#dx'))$('#dx').onclick=async()=>{if(await confirmBox('Ta bort "'+dish.n+'" från dagen?','Ta bort',true)){o.p[k].splice(i,1);await saveObj('m',o);openMat(id)}}}
+
+function matDishEdit(dish,done,isNew){
+ const st={n:dish.n,por:dish.por||4,rec:dish.rec||'',ing:(dish.ing||[]).map(g=>({...g}))};
+ const rd=()=>{if(!$('#en'))return;st.n=$('#en').value;st.por=Math.round(mNum($('#ep').value))||4;st.rec=$('#er').value;st.ing.forEach((g,j)=>{g.x=$('#ix'+j).value;g.q=mNum($('#iq'+j).value);g.u=$('#iu'+j).value})};
+ const draw=()=>{sheet('<h2>Ändra maträtt</h2><label class="l">Namn</label><input class="f" id="en" maxlength="80" value="'+esc(st.n)+'"><label class="l">Antal portioner</label><input class="f" id="ep" inputmode="numeric" value="'+st.por+'">'+
+  '<label class="l">Ingredienser</label>'+st.ing.map((g,j)=>'<div class="row" style="margin-bottom:6px;gap:4px"><input class="f" id="ix'+j+'" placeholder="Vara" maxlength="60" value="'+esc(g.x)+'" style="flex:1 1 40%"><input class="f" id="iq'+j+'" inputmode="decimal" placeholder="Mängd" value="'+(g.q?pFmt(g.q):'')+'" style="width:64px;flex:none"><select class="f" id="iu'+j+'" style="width:72px;flex:none"><option value="">–</option>'+PUN.map(u=>'<option '+(g.u===u?'selected':'')+'>'+u+'</option>').join('')+'</select><button class="ib" data-ix="'+j+'" aria-label="Ta bort" style="width:36px;height:36px;flex:none">'+ico('x',16)+'</button></div>').join('')+
+  '<button class="btn sm" id="ia">'+ico('plus',16)+' Ingrediens</button><label class="l">Recept</label><textarea class="f" id="er" rows="6" placeholder="Skriv receptet steg för steg">'+esc(st.rec)+'</textarea>'+
+  '<div class="row" style="margin-top:12px"><button class="btn sp" id="ec">Avbryt</button><button class="btn pri sp" id="es2">Spara</button></div>');
+  $('#ia').onclick=()=>{rd();st.ing.push({id:rid(5),x:'',q:0,u:''});draw();const l=$('#ix'+(st.ing.length-1));l&&l.focus()};
+  $$('#sheet [data-ix]').forEach(b=>b.onclick=()=>{rd();st.ing.splice(+b.dataset.ix,1);draw()});
+  $('#ec').onclick=()=>{closeSheet();};
+  $('#es2').onclick=async()=>{rd();if(!st.n.trim()){toast('Skriv ett namn');return}dish.n=st.n.trim();dish.por=st.por;dish.rec=st.rec;dish.ing=st.ing.filter(g=>g.x.trim()).map(g=>({id:g.id||rid(5),x:g.x.trim(),q:g.q,u:g.u}));closeSheet();await done()}};
+ draw()}
+
+/* receptbank */
+function matBank(){
+ const draw=()=>{const L=DB.rec.slice().sort((a,b)=>a.n.localeCompare(b.n,'sv'));
+  over('<div style="padding:12px 12px 100px;flex:1"><div class="row" style="margin-bottom:8px"><button class="ib" id="rb" aria-label="Tillbaka">'+ico('l')+'</button><h2 class="sp">Receptbank</h2><button class="btn sm" id="ra">'+ico('plus',16)+' Ny</button></div><div class="small mut" style="margin-bottom:8px">Dina sparade maträtter. De ligger bara hos dig och kan läggas in i vilken matlista som helst.</div>'+
+  (L.length?L.map(d=>'<div class="b card row" data-r="'+d.id+'" style="cursor:pointer"><span class="hand sp" style="font-size:20px">'+esc(d.n)+'</span><span class="small mut">'+(d.ing||[]).length+' ingredienser</span></div>').join(''):'<div class="b card small mut">Tom. Spara en maträtt här från maträttens vy, eller tryck på Ny.</div>')+'</div>');
+  $('#rb').onclick=closeOver;
+  $('#ra').onclick=()=>{const d={id:rid(6),n:'',por:4,ing:[],rec:''};matDishEdit(d,()=>{DB.rec.push(d);save();draw()})};
+  $$('#over [data-r]').forEach(c=>c.onclick=()=>{const d=DB.rec.find(x=>x.id===c.dataset.r);sheet('<h2>'+esc(d.n)+'</h2><div class="small mut" style="margin-bottom:6px">'+(d.por||4)+' portioner</div>'+((d.ing||[]).length?'<div class="b card">'+d.ing.map(g=>'<div class="row" style="padding:4px 0"><span class="sp">'+esc(g.x)+'</span><span class="mut">'+(g.q?pFmt(g.q)+(g.u?' '+esc(g.u):''):'')+'</span></div>').join('')+'</div>':'')+(d.rec?'<div class="b card" style="white-space:pre-wrap;margin-top:8px">'+esc(d.rec)+'</div>':'')+'<div class="row" style="margin-top:12px"><button class="btn sp" id="re">'+ico('edit',18)+' Ändra</button><button class="btn red sp" id="rx">'+ico('trash',18)+' Ta bort</button></div>');
+   $('#re').onclick=()=>matDishEdit(d,()=>{save();draw()});
+   $('#rx').onclick=async()=>{closeSheet();if(await confirmBox('Ta bort "'+d.n+'" ur receptbanken?','Ta bort',true)){DB.rec=DB.rec.filter(x=>x.id!==d.id);save();draw()}}})};
+ draw()}
+
 /* ---------- Spel och utmaningar ---------- */
 const fmtN=v=>String(Math.round(v*10)/10).replace('.',','),fmtMs=v=>Math.round(v)+' ms',fmtS=v=>fmtN(v/1000)+' s',fmtI=v=>String(Math.round(v));
 const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -2825,10 +2966,10 @@ addEventListener('appinstalled',()=>{deferredPrompt=null;toast('Appen är instal
 async function doInstall(){if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice.catch(()=>{});deferredPrompt=null;return}
  sheet('<h2>Installera appen</h2>'+(isIOS()?'<p>Tryck på <b>Dela</b>-knappen i Safari och välj <b>Lägg till på hemskärmen</b>.</p>':'<p>Öppna webbläsarens meny (tre prickar) och välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>.</p>')+'<button class="btn blk" onclick="closeSheet()">Okej</button>')}
 function setFab(fn){const f=$('#fab');if(!f)return;if(!fn){f.style.display='none';f.onclick=null}else{f.style.display='flex';f.onclick=fn}}
-function render(){setFab(null);({kal:renderKal,list:renderListor,skaf:renderPantry,utm:renderUtm,inst:renderSet})[TAB]();tabBadges()}
+function render(){setFab(null);({kal:renderKal,list:renderListor,mat:renderMat,skaf:renderPantry,utm:renderUtm,inst:renderSet})[TAB]();tabBadges()}
 function refresh(soft){if(!DB||!DB.me||!$('#view'))return;if(soft&&(sheetOpen||overOpen)){tabBadges();return}if(overOpen)return;const st=$('#view').scrollTop;render();$('#view').scrollTop=st}
 function go(t){TAB=t;closeSheet(true);if(overOpen)closeOver();render();$('#view').scrollTop=0;$$('#tabbar .tab').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.style.background=b.dataset.t===t?TCOL[t]:''})}
-const TABS=[['kal','Kalender','cal'],['list','Listor','list'],['skaf','Skafferiet','basket'],['utm','Utmaning','trophy'],['inst','Inställn.','gear']],TCOL={kal:'#FFD9D3',list:'#C9F0DE',skaf:'#FFF0B8',utm:'#D6EAFD',inst:'#E6E0F5'};
+const TABS=[['kal','Kalender','cal'],['list','Listor','list'],['mat','Matlista','fork'],['skaf','Skafferiet','basket'],['utm','Utmaning','trophy'],['inst','Inställn.','gear']],TCOL={kal:'#FFD9D3',list:'#C9F0DE',mat:'#E8DDF8',skaf:'#FFF0B8',utm:'#D6EAFD',inst:'#E6E0F5'};
 function tabBadges(){const nP=Object.keys(DB.pend).length,nC=DB.chal.filter(c=>c.b===me()&&!c.r[me()]&&!cOver(c)).length;const set=(t,n)=>{const b=$('#tabbar [data-t="'+t+'"]');if(!b)return;let d=b.querySelector('.bdg');if(n){if(!d){d=document.createElement('span');d.className='bdg';b.appendChild(d)}d.textContent=n}else if(d)d.remove()};set('inst',nP);set('utm',nC)}
 function mount(){
  $('#root').innerHTML='<div id="app"><div id="view"></div><button id="fab" class="fab" aria-label="Ny" style="display:none">'+ico('plus',30)+'</button><nav id="tabbar">'+TABS.map(t=>'<button class="tab" data-t="'+t[0]+'">'+ico(t[2])+t[1]+'</button>').join('')+'</nav></div>';
@@ -2847,7 +2988,7 @@ function renderSet(){
  '<div class="row" style="padding:10px 0 4px"><span class="sp">Notiser och påminnelser</span><span class="tg '+(DB.set.push?'on':'')+'" id="tp" role="switch" aria-checked="'+!!DB.set.push+'"></span></div><div class="small mut">Notiser visas även när appen är stängd och beskriver ärendet. Innehållet läses bara på din telefon.</div>'+
  (!isStandalone()?'<button class="btn sm blk" id="ibtn" style="margin-top:8px">Installera appen</button>':'')+'</div>'+
  '<h3 style="margin:14px 0 6px">Säkerhetskopia</h3><div class="b card"><div class="small mut" style="margin-bottom:8px">Filen krypteras med din PIN-kod. Den sparas hos dig och inte på servern. Glömmer du PIN-koden går den inte att öppna.</div><div class="row"><button class="btn sm sp" id="bk1">Spara kopia</button><button class="btn sm sp" id="bk2">Läs in kopia</button></div><input type="file" id="bkf" accept=".fpbackup,application/json" hidden></div>'+
- '<h3 style="margin:14px 0 6px">Server</h3><div class="b card"><div class="small">'+(NET.ok===true?'<span class="dot" style="background:#7FCFB2"></span> Ansluten':NET.ok===false?'<span class="dot" style="background:#FF8A7A"></span> Ingen kontakt'+(NET.err?' ('+esc(NET.err)+')':''):'<span class="dot" style="background:#ddd"></span> Kontrollerar…')+'</div><label class="l">Serveradress</label><input class="f" id="sa" value="'+esc(DB.set.api||API_DEFAULT)+'" placeholder="https://familjeportalen.….workers.dev"><button class="btn sm" id="sas" style="margin-top:8px">Spara adress</button></div>'+
+ '<h3 style="margin:14px 0 6px">Server</h3><div class="b card"><div class="small">'+(NET.ok===true?'<span class="dot" style="background:#7FCFB2"></span> Ansluten':NET.ok===false?'<span class="dot" style="background:#FF8A7A"></span> Ingen kontakt':'<span class="dot" style="background:#ddd"></span> Kontrollerar…')+'</div></div>'+
  '<div class="b card" style="margin-top:14px"><button class="btn red sm blk" id="rm">Radera mitt konto och mina data</button></div><div class="small mut" style="text-align:center;margin:8px 0">Familjeportalen '+VER+'</div>';
  const g=i=>$('#'+i);
  g('sn').onclick=async()=>{const v=await askText({title:'Mitt namn',value:DB.me.name,max:30});if(v&&v.trim()){DB.me.name=v.trim();save();refresh()}};
@@ -2862,13 +3003,12 @@ function renderSet(){
  g('tp').onclick=async()=>{if(DB.set.push){DB.set.push=false;save();try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();s&&s.unsubscribe()}catch(e){}refresh()}else{if(await enablePush())refresh()}};
  g('cp2').onclick=changePin;if(g('ibtn'))g('ibtn').onclick=doInstall;
  g('bk1').onclick=saveBackup;g('bk2').onclick=()=>g('bkf').click();g('bkf').onchange=loadBackup;
- g('sas').onclick=()=>{DB.set.api=g('sa').value.trim();DB.reg=false;save();toast('Adressen är sparad');poll()};
  g('rm').onclick=async()=>{if(!await confirmBox('Radera ditt konto? Dina data på servern och i appen tas bort och kan inte återställas.','Radera',true))return;try{if(configured()&&DB.reg)await api('/api/leave',{method:'POST',body:{}})}catch(e){}localStorage.removeItem(LSK);try{indexedDB.deleteDatabase('fp')}catch(e){}location.reload()}}
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast('Kopierat')}catch(e){await askText({title:'Kopiera själv',value:t,area:true,ok:'Stäng'})}}
 function personSheet(u){const p=DB.people[u];if(!p)return;fingerprint(me(),u).then(fp=>{
  sheet('<h2>'+esc(p.n)+'</h2><div class="small mut">Kontrollkod: <b>'+fp+'</b><br>Jämför koden med '+esc(p.n)+'. Visar ni samma kod är kopplingen säker.</div><label class="l">Grupper</label><div>'+(DB.groups.length?DB.groups.map(g=>'<span class="chip '+((p.g||[]).includes(g.id)?'on':'')+'" data-g="'+g.id+'"><span class="dot" style="background:'+g.c+'"></span>'+esc(g.n)+'</span>').join(''):'<span class="small mut">Skapa en grupp under Inställningar först.</span>')+'</div><button class="btn red blk" id="pdl" style="margin-top:14px">Ta bort koppling</button>');
  $$('#sheet [data-g]').forEach(c=>c.onclick=()=>{const id=c.dataset.g;p.g=p.g||[];p.g=p.g.includes(id)?p.g.filter(x=>x!==id):[...p.g,id];save();c.classList.toggle('on')});
- $('#pdl').onclick=async()=>{closeSheet();if(await confirmBox('Ta bort kopplingen till '+p.n+'? Delade händelser och listor ligger kvar men uppdateras inte längre.','Ta bort',true)){sendPlain(u,'rev','rev',{});delete DB.people[u];KC.delete(u);[...DB.ev,...DB.ls].forEach(o=>{if(o.owner===me())o.sh=(o.sh||[]).filter(s=>s.u!==u)});save();refresh()}}})}
+ $('#pdl').onclick=async()=>{closeSheet();if(await confirmBox('Ta bort kopplingen till '+p.n+'? Delade händelser och listor ligger kvar men uppdateras inte längre.','Ta bort',true)){sendPlain(u,'rev','rev',{});delete DB.people[u];KC.delete(u);[...DB.ev,...DB.ls,...DB.ml].forEach(o=>{if(o.owner===me())o.sh=(o.sh||[]).filter(s=>s.u!==u)});save();refresh()}}})}
 function groupSheet(id){const g=DB.groups.find(x=>x.id===id);if(!g)return;sheet('<h2>'+esc(g.n)+'</h2><label class="l">Färg</label><div class="row">'+GCOL.map(c=>'<span data-c="'+c+'" style="width:34px;height:34px;border-radius:50%;background:'+c+';border:'+(g.c===c?'4px':'2px')+' solid var(--ink);cursor:pointer"></span>').join('')+'</div><div class="row" style="margin-top:14px"><button class="btn sp" id="g1">Byt namn</button><button class="btn red sp" id="g2">Ta bort</button></div>');
  $$('#sheet [data-c]').forEach(c=>c.onclick=()=>{g.c=c.dataset.c;save();closeSheet();refresh()});
  $('#g1').onclick=async()=>{closeSheet();const v=await askText({title:'Byt namn',value:g.n,max:30});if(v&&v.trim()){g.n=v.trim();save();refresh()}};

@@ -94,7 +94,7 @@ input[type=checkbox].cbx:checked::after{content:'✓';font:20px var(--hand);line
 .hs{overflow-x:auto;white-space:nowrap;padding-bottom:4px;-webkit-overflow-scrolling:touch}.hs .chip{margin-right:6px}
 .tab{font-size:12px}
 
-.pband{border:2px solid;border-radius:9px 7px 10px 7px/7px 10px 7px 9px;padding:3px 10px;margin-bottom:6px;font:17px var(--hand);cursor:pointer;color:var(--ink)}
+.pband{border:1.5px solid;border-radius:9px 7px 10px 7px/7px 10px 7px 9px;padding:3px 10px;margin-bottom:6px;font:17px var(--hand);cursor:pointer;color:var(--ink)}
 .mc{position:relative;overflow:hidden}.mc .pn{font:10px var(--hand);line-height:1;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:clip}
 .mc .pb{display:flex;gap:2px;position:absolute;left:3px;right:3px;bottom:2px}.mc .pb i{flex:1;height:4px;border-radius:2px;display:block}
 .mc.pk{outline:3px solid var(--ink)}
@@ -2402,7 +2402,7 @@ var qrcode = function() {
 }));
 </script>
 <script>'use strict';
-const VER='1.3.1';
+const VER='1.4';
 const API_DEFAULT='https://familjeportalen.skyttegrupp-ec.workers.dev';
 const APP_URL_DEFAULT='https://ryberg-hv.github.io/familjeportalen/';
 const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
@@ -2555,9 +2555,13 @@ async function scanQR(cb){
  catch(e){$('#scm').textContent='Kameran kunde inte startas. Klistra in koden istället.'}}
 /* ---------- påminnelser ---------- */
 function evTimes(e){const out=[];if(e.del||!(e.rem||[]).length)return out;const now=new Date(),ds=e.rp?occStarts(e,ymd(addD(now,-1)),ymd(addD(now,45))):[e.d];ds.forEach(s=>{const d=pd(s);let base;if(e.ad||!e.st){base=new Date(d);base.setHours(8,0,0,0)}else{const[h,m]=e.st.split(':').map(Number);base=new Date(d);base.setHours(h,m,0,0)}e.rem.forEach(r=>out.push({t:base.getTime()-r*60000,id:e.id,m:r,title:e.t}))});return out}
-function remTimes(){const now=Date.now(),L=[];DB.ev.forEach(e=>evTimes(e).forEach(r=>{if(r.t>now-3600000)L.push(r)}));DB.ls.forEach(o=>{if(!o.hl)return;const own=o.owner===me(),tm=own?o.hl.rm:o.hl.hn;if(!tm)return;const[h,m]=tm.split(':').map(Number);for(let i=0;i<30;i++){const d=addD(new Date(),i);d.setHours(h,m,0,0);if(d.getTime()>now-3600000)L.push({t:d.getTime(),id:'hl'+o.id,m:0,title:o.t,hl:o.id,k:own?'r':'h'})}});return L.sort((a,b)=>a.t-b.t)}
-let remT=0;function remSync(){clearTimeout(remT);remT=setTimeout(async()=>{const L=remTimes();try{await idbSet('kv','rem',L.map(r=>({t:r.t,title:r.title,id:r.id,m:r.m,hl:r.hl,k:r.k})))}catch(e){}if(DB.set.push&&configured()&&DB.reg){try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub){const k=(await api('/api/vapid')).key;sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64u(k)})}await api('/api/push',{method:'POST',body:{sub:{endpoint:sub.endpoint},rem:L.map(r=>Math.floor(r.t/1000))}})}catch(e){}}},800)}
-async function remCheck(){const now=Date.now();let ch=false;for(const r of remTimes()){const k=r.id+'@'+r.t;if(r.t<=now&&r.t>now-600000&&!DB.shown[k]){DB.shown[k]=1;ch=true;const body=(r.m?(r.m>=1440?'Om '+r.m/1440+' dag':r.m>=60?'Om '+r.m/60+' tim':'Om '+r.m+' min'):'Nu');toast('Påminnelse: '+r.title+' ('+body.toLowerCase()+')');try{if(Notification.permission==='granted'){const reg=await navigator.serviceWorker.ready;reg.showNotification(r.title,{body,icon:'icon-192.png',tag:k})}}catch(e){}}}
+function remTimes(){const now=Date.now(),L=[];DB.ev.forEach(e=>evTimes(e).forEach(r=>{if(r.t>now-3600000)L.push(r)}));DB.ls.forEach(o=>{if(!o.hl)return;const own=o.owner===me(),rp=o.hl.rp,reps=rp?rp.n:0,step=rp?rp.m*60000:0;
+  const add=(tm,base)=>{if(!tm)return;const[h,m]=tm.split(':').map(Number);for(let i=0;i<14;i++){const d=addD(new Date(),i);d.setHours(h,m,0,0);for(let j=0;j<=reps;j++){const t=d.getTime()+j*step;if(t>now-3600000)L.push(Object.assign({t,id:base.id+'#'+j,m:0,title:o.t,hl:o.id},base.x))}}};
+  add(own?o.hl.rm:o.hl.hn,{id:'hl'+o.id,x:{k:own?'r':'h'}});
+  (o.items||[]).forEach(it=>{if(it.at&&it.au===me())add(it.at,{id:'hi'+it.id,x:{k:'i',hi:it.id,it:it.x}})})});
+ return L.sort((a,b)=>a.t-b.t).slice(0,400)}
+let remT=0;function remSync(){clearTimeout(remT);remT=setTimeout(async()=>{const L=remTimes();try{await idbSet('kv','rem',L.map(r=>({t:r.t,title:r.title,id:r.id,m:r.m,hl:r.hl,k:r.k,hi:r.hi,it:r.it})))}catch(e){}if(DB.set.push&&configured()&&DB.reg){try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub){const k=(await api('/api/vapid')).key;sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64u(k)})}await api('/api/push',{method:'POST',body:{sub:{endpoint:sub.endpoint},rem:L.map(r=>Math.floor(r.t/1000))}})}catch(e){}}},800)}
+async function remCheck(){const now=Date.now();let ch=false;for(const r of remTimes()){const k=r.id+'@'+r.t;if(r.t<=now&&r.t>now-600000&&!DB.shown[k]){DB.shown[k]=1;ch=true;if(r.hl){const lo=DB.ls.find(x=>x.id===r.hl);if(!lo)continue;const itx=r.hi&&(lo.items||[]).find(x=>x.id===r.hi);if(r.hi?(!itx||iDone(lo,itx)):lDone(lo)===(lo.items||[]).length)continue;r.title=r.it?lo.t+': '+r.it:lo.t}const body=(r.m?(r.m>=1440?'Om '+r.m/1440+' dag':r.m>=60?'Om '+r.m/60+' tim':'Om '+r.m+' min'):'Nu');toast('Påminnelse: '+r.title+' ('+body.toLowerCase()+')');try{if(Notification.permission==='granted'){const reg=await navigator.serviceWorker.ready;reg.showNotification(r.title,{body,icon:'icon-192.png',tag:k})}}catch(e){}}}
  Object.keys(DB.shown).forEach(k=>{const t=+k.split('@')[1];if(t<now-86400000*3)delete DB.shown[k]});if(ch)save()}
 async function enablePush(){if(!('Notification' in window)||!('serviceWorker' in navigator)){toast('Telefonen eller webbläsaren stödjer inte notiser här');return false}if(!configured()){toast('Serveradressen saknas');return false}const p=await Notification.requestPermission();if(p!=='granted'){toast('Notiser är avstängda i telefonens inställningar');return false}try{await ensureReg()}catch(e){toast(e.message);return false}DB.set.push=true;save();remSync();return true}
 /* ---------- säkerhetskopia ---------- */
@@ -2606,7 +2610,7 @@ function rpText(o){
 /* redigerare */
 function rpHtml(o){
  const r=o.rp,f=r?r.f:'';
- let h='<label class="l">Upprepa</label><div>'+[['','Aldrig'],['d','Dagligen'],['w','Varje vecka'],['m','Varje månad'],['y','Varje år']].map(x=>'<span class="chip '+(f===x[0]?'on':'')+'" data-rpf="'+x[0]+'">'+x[1]+'</span>').join('')+'</div>';
+ let h='<label class="l">Upprepa</label><div>'+[['','Aldrig'],['d','Dag'],['w','Vecka'],['m','Månad'],['y','År']].map(x=>'<span class="chip '+(f===x[0]?'on':'')+'" data-rpf="'+x[0]+'">'+x[1]+'</span>').join('')+'</div>';
  if(!r)return h;
  const unit={d:'dag(ar)',w:'vecka/veckor',m:'månad(er)',y:'år'}[f];
  h+='<div class="row" style="margin-top:8px"><span class="hand" style="font-size:19px">Var</span><input class="f" id="rpn" type="number" min="1" max="99" inputmode="numeric" value="'+(r.n||1)+'" style="width:72px;flex:none"><span class="hand" style="font-size:19px">'+unit+'</span></div>';
@@ -2719,8 +2723,8 @@ async function openFile(f){
 /* ---------- perioder (färgade dagar, inte riktiga händelser) ---------- */
 const perCol=p=>ECOL[p.col]||ECOL.mint;
 const perOn=ds=>DB.pr.filter(p=>occAt(p,ds)).sort((a,b)=>a.t.localeCompare(b.t,'sv'));
-const perTint=p=>perCol(p)+'66';
-const perBand=(p,ds)=>'<div class="pband" data-per="'+p.id+'" data-od="'+ds+'" style="background:'+perTint(p)+';border-color:'+perCol(p)+'">'+esc(p.t)+(p.rp?' ↻':'')+(p.owner!==me()?' · '+esc(pName(p.owner)):'')+'</div>';
+const perTint=p=>perCol(p)+'30';
+const perBand=(p,ds)=>'<div class="pband" data-per="'+p.id+'" data-od="'+ds+'" style="background:'+perTint(p)+';border-color:'+perCol(p)+'88">'+esc(p.t)+(p.rp?' ↻':'')+(p.owner!==me()?' · '+esc(pName(p.owner)):'')+'</div>';
 function perMenu(date){
  sheet('<h2>Ny</h2><button class="btn pri blk" id="n1" style="margin-bottom:8px">'+ico('cal',18)+' Händelse</button><button class="btn blk" id="n2">'+ico('bolt',18)+' Period (färga dagar)</button>');
  $('#n1').onclick=()=>{closeSheet();evEdit(null,date)};
@@ -2779,22 +2783,31 @@ function renderListor(){
  setFab(()=>{let hl=false;const draw=()=>{const v=$('#nln')?$('#nln').value:'';sheet('<h2>Ny lista</h2><label class="l">Namn</label><input class="f" id="nln" maxlength="60" placeholder="t.ex. Inköp" value="'+esc(v)+'"><div class="row" style="margin:12px 0"><input type="checkbox" class="cbx" id="nlh" '+(hl?'checked':'')+'><span class="sp hand" style="font-size:20px">Hjälplista</span><button class="ib" id="nlq" aria-label="Vad är en hjälplista?" style="width:36px;height:36px">?</button></div><div class="row"><button class="btn sp" id="nlc">Avbryt</button><button class="btn pri sp" id="nls">Skapa</button></div>');
   $('#nlh').onchange=e=>{hl=e.target.checked};$('#nlq').onclick=()=>{const v2=$('#nln').value;hlHelp();const b=$('#sheet .btn');if(b)b.onclick=()=>{draw();$('#nln').value=v2}};$('#nlc').onclick=()=>closeSheet();
   const go=async()=>{const t=$('#nln').value.trim();if(!t){toast('Skriv ett namn');return}closeSheet();const o={id:rid(9),owner:me(),t,items:[],cm:[],sh:[],upd:0};if(hl)o.hl={rt:'03:00',rm:'',hn:''};await saveObj('l',o);openList(o.id)};$('#nls').onclick=go;$('#nln').onkeydown=e=>{if(e.key==='Enter')go()}};draw();setTimeout(()=>$('#nln')&&$('#nln').focus(),300)})}
+function itemEdit(o,i,ed,mut){
+ if(!ed){if(i.nt)sheet('<h2>'+esc(i.x)+'</h2><div style="white-space:pre-wrap;font-size:18px">'+esc(i.nt)+'</div><button class="btn blk" style="margin-top:12px" onclick="closeSheet()">Stäng</button>');return}
+ const st={x:i.x,nt:i.nt||'',at:i.at||''};const rd=()=>{st.x=$('#ix').value;st.nt=$('#inn').value;if($('#iat'))st.at=$('#iat').value};
+ const draw=()=>{sheet('<h2>Ändra punkt</h2><label class="l">Namn</label><input class="f" id="ix" maxlength="100" value="'+esc(st.x)+'"><label class="l">Notering</label><textarea class="f" id="inn" rows="3" placeholder="t.ex. Köps på ICA Kvantum, extrapris 22,90">'+esc(st.nt)+'</textarea>'+
+  (o.hl?'<label class="l">Notis för den här punkten (om den inte är klar)</label><div class="row"><input class="f" type="time" id="iat" value="'+st.at+'"><button class="btn sm" id="iax">Ingen</button></div>':'')+
+  '<div class="row" style="margin-top:12px"><button class="btn sp" id="ic">Avbryt</button><button class="btn pri sp" id="is">Spara</button></div>');
+  $('#ic').onclick=()=>closeSheet();if($('#iax'))$('#iax').onclick=()=>{rd();st.at='';draw()};
+  $('#is').onclick=()=>{rd();if(!st.x.trim()){toast('Skriv ett namn');return}closeSheet();mut(()=>{i.x=st.x.trim();i.nt=st.nt.trim();if(o.hl){i.at=st.at;i.au=st.at?me():''}})}};
+ draw()}
 function hlSettings(o,after){
- const h=o.hl||{rt:'03:00',rm:'',hn:''},st={on:!!o.hl,rt:h.rt||'03:00',rm:h.rm||'',hn:h.hn||''};
+ const h=o.hl||{rt:'03:00',rm:'',hn:''},st={on:!!o.hl,rt:h.rt||'03:00',rm:h.rm||'',hn:h.hn||'',rpm:(h.rp&&h.rp.m)||0,rpn:(h.rp&&h.rp.n)||3};
  const draw=()=>{sheet('<h2>Hjälplista</h2><div class="row" style="margin-bottom:8px"><input type="checkbox" class="cbx" id="hon" '+(st.on?'checked':'')+'><span class="sp hand" style="font-size:20px">Den här listan är en hjälplista</span><button class="ib" id="hq" aria-label="Vad är en hjälplista?" style="width:36px;height:36px">?</button></div>'+
-  (st.on?'<label class="l">Nollställs varje dag kl</label><input class="f" type="time" id="hrt" value="'+st.rt+'"><label class="l">Påminn mig kl (om något återstår)</label><div class="row"><input class="f" type="time" id="hrm" value="'+st.rm+'"><button class="btn sm" id="hrx">Ingen</button></div><label class="l">Meddela hjälparna kl (om listan inte är klar)</label><div class="row"><input class="f" type="time" id="hhn" value="'+st.hn+'"><button class="btn sm" id="hhx">Ingen</button></div><p class="small mut">Påminnelserna kommer som notiser. Den som du delat listan med får notisen om du valt en tid för hjälpare.</p>':'')+
+  (st.on?'<label class="l">Nollställs varje dag kl</label><input class="f" type="time" id="hrt" value="'+st.rt+'"><label class="l">Påminn mig kl (om något återstår)</label><div class="row"><input class="f" type="time" id="hrm" value="'+st.rm+'"><button class="btn sm" id="hrx">Ingen</button></div><label class="l">Meddela hjälparna kl (om listan inte är klar)</label><div class="row"><input class="f" type="time" id="hhn" value="'+st.hn+'"><button class="btn sm" id="hhx">Ingen</button></div><label class="l">Upprepa notisen tills det är klart</label><div class="row"><select class="f" id="hrp"><option value="0" '+(st.rpm===0?'selected':'')+'>Ingen upprepning</option>'+[5,10,15].map(m=>'<option value="'+m+'" '+(st.rpm===m?'selected':'')+'>Var '+m+':e minut</option>').join('')+'</select><select class="f" id="hrn" style="width:110px;flex:none">'+[3,6].map(n=>'<option value="'+n+'" '+(st.rpn===n?'selected':'')+'>'+n+' gånger</option>').join('')+'</select></div><p class="small mut">Påminnelserna kommer som notiser. Den som du delat listan med får notisen om du valt en tid för hjälpare.</p>':'')+
   '<div class="row" style="margin-top:10px"><button class="btn sp" id="hc">Avbryt</button><button class="btn pri sp" id="hs">Spara</button></div>');
-  const rd=()=>{if($('#hrt')){st.rt=$('#hrt').value||'03:00';st.rm=$('#hrm').value;st.hn=$('#hhn').value}};
+  const rd=()=>{if($('#hrt')){st.rt=$('#hrt').value||'03:00';st.rm=$('#hrm').value;st.hn=$('#hhn').value;st.rpm=+$('#hrp').value;st.rpn=+$('#hrn').value}};
   $('#hon').onchange=e=>{rd();st.on=e.target.checked;draw()};$('#hq').onclick=()=>{rd();hlHelp();const b=$('#sheet .btn');if(b)b.onclick=()=>draw()};
   if($('#hrx')){$('#hrx').onclick=()=>{rd();st.rm='';draw()};$('#hhx').onclick=()=>{rd();st.hn='';draw()}}
   $('#hc').onclick=()=>closeSheet();
-  $('#hs').onclick=async()=>{rd();closeSheet();if(st.on)o.hl={rt:st.rt,rm:st.rm,hn:st.hn};else delete o.hl;await saveObj('l',o);after&&after()}};
+  $('#hs').onclick=async()=>{rd();closeSheet();if(st.on)o.hl={rt:st.rt,rm:st.rm,hn:st.hn,rp:st.rpm?{m:st.rpm,n:st.rpn}:null};else delete o.hl;await saveObj('l',o);after&&after()}};
  draw()}
 function openList(id){
  const draw=()=>{
   const o=DB.ls.find(x=>x.id===id);if(!o){closeOver();return}const ed=canEdit(o),cm=canCmt(o),own=o.owner===me();
   const hl=!!o.hl,it=o.items||[],open=hl?it:it.filter(i=>!i.d),done=hl?[]:it.filter(i=>i.d),nd=lDone(o);
-  const row=i=>{const dn=iDone(o,i);return'<div class="row" style="padding:'+(hl?'12px 0':'6px 0')+';border-bottom:1.5px dashed #cfc6b0"><input type="checkbox" class="cbx" data-i="'+i.id+'" '+(dn?'checked':'')+(ed?'':' disabled')+(hl?' style="width:36px;height:36px;flex:none"':'')+'><span class="sp" data-t="'+i.id+'" style="font-size:'+(hl?'25px;font-family:var(--hand);line-height:1.15':'18px')+';'+(dn?'text-decoration:line-through;color:var(--mut)':'')+';cursor:'+(ed?'pointer':'default')+'">'+esc(i.x)+(hl&&dn&&i.cb&&i.cb!==me()?'<div class="small mut" style="font-family:var(--font)">Klart av '+esc(pName(i.cb))+'</div>':'')+'</span>'+(ed?'<button class="ib" data-x="'+i.id+'" style="width:34px;height:34px;border-color:#cfc6b0" aria-label="Ta bort">'+ico('x',16)+'</button>':'')+'</div>'};
+  const row=i=>{const dn=iDone(o,i);return'<div class="row" style="padding:'+(hl?'12px 0':'6px 0')+';border-bottom:1.5px dashed #cfc6b0"><input type="checkbox" class="cbx" data-i="'+i.id+'" '+(dn?'checked':'')+(ed?'':' disabled')+(hl?' style="width:36px;height:36px;flex:none"':'')+'><span class="sp" data-t="'+i.id+'" style="font-size:'+(hl?'25px;font-family:var(--hand);line-height:1.15':'18px')+';'+(dn?'text-decoration:line-through;color:var(--mut)':'')+';cursor:'+(ed?'pointer':'default')+'">'+esc(i.x)+(i.nt?'<div style="font-family:var(--font);white-space:pre-wrap;font-size:'+(hl?'18px;color:var(--ink)':'14px;color:var(--mut)')+';line-height:1.25;margin-top:2px">'+esc(i.nt)+'</div>':'')+(hl&&i.at?'<div class="small" style="font-family:var(--font);color:var(--mut)">🔔 '+esc(i.at)+(i.au&&i.au!==me()?' · '+esc(pName(i.au)):'')+'</div>':'')+(hl&&dn&&i.cb&&i.cb!==me()?'<div class="small mut" style="font-family:var(--font)">Klart av '+esc(pName(i.cb))+'</div>':'')+'</span>'+(ed?'<button class="ib" data-x="'+i.id+'" style="width:34px;height:34px;border-color:#cfc6b0" aria-label="Ta bort">'+ico('x',16)+'</button>':'')+'</div>'};
   over('<div style="padding:12px 12px 120px;flex:1"><div class="row" style="margin-bottom:6px"><button class="ib" id="lb" aria-label="Tillbaka">'+ico('l')+'</button><h2 class="sp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(o.t)+'</h2><button class="ib" id="lm" aria-label="Meny">'+ico('dots')+'</button></div>'+
   '<div class="small mut" style="margin-bottom:8px">'+(own?(o.sh&&o.sh.length?'Delad med '+o.sh.map(s=>esc(s.n)+' ('+({l:'läsa',k:'kommentera',r:'redigera'})[s.p]+')').join(', '):'Bara jag ser den här'):'Delad av '+esc(pName(o.owner))+' · du kan '+({l:'läsa',k:'läsa och kommentera',r:'redigera och kommentera'})[permOf(o)])+'</div>'+
   (hl?'<div class="b card" style="background:'+(it.length&&nd===it.length?'#BDEBC8':'#FFE08A')+';border-width:4px;text-align:center"><div class="hand" style="font-size:30px">'+(it.length&&nd===it.length?'✔ Klart för idag!':nd+' av '+it.length+' klara')+'</div><div class="small" style="font-weight:600">Hjälplista · nollställs kl '+esc(o.hl.rt||'03:00')+'</div></div>':'')+'<div class="b card" style="'+(hl?'border-width:4px;background:#FFF6D6':'')+'">'+(open.length?open.map(row).join(''):'<div class="mut small" style="padding:8px 0">Inget kvar att göra</div>')+(done.length?'<div class="small mut" style="margin-top:8px">Klara</div>'+done.map(row).join(''):'')+'</div>'+
@@ -2804,7 +2817,7 @@ function openList(id){
   const mut=async fn=>{fn(o);await saveObj('l',o);draw()};
   $$('#over [data-i]').forEach(c=>c.onchange=()=>mut(o=>{const i=o.items.find(x=>x.id===c.dataset.i);if(o.hl){i.dd=c.checked?hlDay(o):'';i.cb=c.checked?me():''}else i.d=c.checked}));
   $$('#over [data-x]').forEach(c=>c.onclick=()=>mut(o=>{o.items=o.items.filter(x=>x.id!==c.dataset.x)}));
-  $$('#over [data-t]').forEach(c=>c.onclick=async()=>{if(!ed)return;const i=o.items.find(x=>x.id===c.dataset.t),v=await askText({title:'Ändra',value:i.x,max:100});if(v&&v.trim())mut(()=>{i.x=v.trim()})});
+  $$('#over [data-t]').forEach(c=>c.onclick=()=>{const i=o.items.find(x=>x.id===c.dataset.t);itemEdit(o,i,ed,mut)});
   if($('#la')){const add=()=>{const v=$('#li').value.trim();if(!v)return;mut(o=>{o.items=o.items||[];o.items.push({id:rid(6),x:v,d:false,dd:'',by:me()})})};$('#la').onclick=add;$('#li').onkeydown=e=>{if(e.key==='Enter')add()}}
   if($('#lcs')){const go=async()=>{const v=$('#lc').value.trim();if(!v)return;await addComment('l',o,v);draw()};$('#lcs').onclick=go;$('#lc').onkeydown=e=>{if(e.key==='Enter')go()}}
   $('#lm').onclick=()=>{sheet('<h2>'+esc(o.t)+'</h2>'+(ed?'<button class="btn blk" id="m1" style="margin-bottom:8px">'+ico('edit',18)+' Byt namn</button><button class="btn blk" id="mh" style="margin-bottom:8px">'+ico('bell',18)+' Hjälplista'+(hl?' (på)':'')+'</button>'+(hl?'':'<button class="btn blk" id="m2" style="margin-bottom:8px">'+ico('check',18)+' Ta bort klara</button>'):'')+(own?'<button class="btn blk" id="m3" style="margin-bottom:8px">'+ico('share',18)+' Dela</button>':'')+'<button class="btn red blk" id="m4">'+ico('trash',18)+' '+(own?'Ta bort listan':'Ta bort hos mig')+'</button>');
@@ -3104,7 +3117,20 @@ const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platfo
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if($('#ibtn'))$('#ibtn').style.display=''});
 addEventListener('appinstalled',()=>{deferredPrompt=null;toast('Appen är installerad')});
 async function doInstall(){if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice.catch(()=>{});deferredPrompt=null;return}
- sheet('<h2>Installera appen</h2>'+(isIOS()?'<p>Tryck på <b>Dela</b>-knappen (fyrkanten med pil uppåt, längst ned eller uppe till höger) och välj <b>Lägg till på hemskärmen</b>. Tryck sedan <b>Lägg till</b>. Öppna appen från hemskärmen efteråt.</p>':'<p>Öppna webbläsarens meny (tre prickar) och välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>.</p>')+'<button class="btn blk" onclick="closeSheet()">Okej</button>')}
+ if(isIOS()){iosGuide();return}
+ sheet('<h2>Installera appen</h2>'+('<p>Öppna webbläsarens meny (tre prickar) och välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>.</p>')+'<button class="btn blk" onclick="closeSheet()">Okej</button>')}
+function iosGuide(){
+ const ua=navigator.userAgent,chrome=/CriOS|FxiOS|EdgiOS/.test(ua),ipad=/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const sv=s=>'<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#2f6fed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">'+s+'</svg>';
+ const SH=sv('<path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/>'),PL=sv('<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8v8M8 12h8"/>'),DT=sv('<circle cx="5" cy="12" r="1.6" fill="#2f6fed"/><circle cx="12" cy="12" r="1.6" fill="#2f6fed"/><circle cx="19" cy="12" r="1.6" fill="#2f6fed"/>');
+ const where=chrome||ipad?'Den sitter <b>uppe till höger</b>, vid adressfältet.':'Den sitter <b>längst ned i mitten</b> i Safari. Ser du den inte, tryck på <b>tre prickar</b> '+DT.replace('width="30" height="30"','width="22" height="22"')+' längst ned till höger och välj <b>Dela</b>.';
+ const step=(n,ic,t)=>'<div class="b card row" style="gap:12px;align-items:center;margin-bottom:8px"><span class="hand" style="font-size:26px;width:26px;flex:none">'+n+'</span>'+ic+'<div class="sp" style="font-size:16px;line-height:1.3">'+t+'</div></div>';
+ sheet('<h2>Installera på iPhone</h2><p class="small mut" style="margin:0 0 10px">Apple låter inte en webbsida installera sig själv. Det tar 4 tryck.</p>'+
+  step(1,SH,'Tryck på <b>Dela</b>-symbolen (fyrkant med pil uppåt). '+where)+
+  step(2,PL,'Rulla ned i menyn och tryck <b>Lägg till på hemskärmen</b>.')+
+  step(3,'<span style="flex:none;color:#2f6fed;font-weight:700;border:2px solid #2f6fed;border-radius:12px;padding:2px 8px;font-size:14px">Lägg till</span>','Tryck på <b>Lägg till</b> uppe till höger.')+
+  step(4,'<span style="width:34px;flex:none;line-height:0">'+LOGO+'</span>','Öppna <b>Familjeportalen</b> från hemskärmen. Använd alltid den ikonen, inte Safari.')+
+  '<button class="btn pri blk" onclick="closeSheet()" style="margin-top:6px">Uppfattat</button>')}
 function setFab(fn){const f=$('#fab');if(!f)return;if(!fn){f.style.display='none';f.onclick=null}else{f.style.display='flex';f.onclick=fn}}
 function render(){setFab(null);({kal:renderKal,list:renderListor,mat:renderMat,skaf:renderPantry,utm:renderUtm,inst:renderSet})[TAB]();tabBadges()}
 function refresh(soft){if(!DB||!DB.me||!$('#view'))return;if(soft&&(sheetOpen||overOpen)){tabBadges();return}if(overOpen)return;const st=$('#view').scrollTop;render();$('#view').scrollTop=st}
@@ -3183,6 +3209,7 @@ async function boot(){
  loadDB();
  const h=location.hash.match(/k=([A-Za-z0-9_-]+)/);if(h){sessionStorage.setItem('fp_link',h[1]);history.replaceState(null,'',location.pathname+location.search);
   if(isIOS()&&!isStandalone())setTimeout(()=>{const code=h[1];sheet('<h2>Koppling på iPhone</h2><p>På iPhone har appen på hemskärmen och Safari <b>skilda konton</b>. Koppla i appen på hemskärmen:</p><ol style="padding-left:20px;line-height:1.5"><li>Tryck <b>Kopiera koden</b>.</li><li>Lägg appen på hemskärmen (Dela, sedan Lägg till på hemskärmen) och öppna den därifrån.</li><li>Gå till Inställningar, <b>Klistra in</b>, och klistra in koden.</li></ol><textarea class="f" id="ihq" readonly rows="3" style="font-size:12px">'+esc(code)+'</textarea><div class="row" style="margin-top:10px"><button class="btn pri sp" id="ihc">Kopiera koden</button><button class="btn sp" id="ihx">Fortsätt här</button></div>');$('#ihc').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Koden är kopierad')}catch(e){$('#ihq').select();toast('Markera och kopiera koden ovan')}};$('#ihx').onclick=()=>closeSheet()},900)}
+ if(isIOS()&&!isStandalone()&&!h){try{if(!localStorage.getItem('fp_iosg')){localStorage.setItem('fp_iosg','1');setTimeout(iosGuide,1300)}}catch(e){}}
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='go'){go(e.data.tab||'kal');poll()}});
  if(!DB||!DB.me){welcome();return}

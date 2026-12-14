@@ -1,6 +1,6 @@
 /* Familjeportalen service worker 1.0: lagrar appen offline och visar notiser som beskriver ärendet.
    Servern skickar bara en tom signal. Telefonen hämtar posten själv och avkrypterar den här lokalt. */
-const V='fp-1.3';
+const V='fp-1.4';
 const GN={"spinner": "Fidgetspinnern", "tapp": "Tryck så fort du kan", "bubblor": "Poppa bubblorna", "skaka": "Skaka mobilen", "balans": "Håll balansen", "reaktion": "Reaktionstid", "exakt": "Stoppa på 10 sekunder", "simon": "Följ mönstret", "fanga": "Fånga stjärnorna", "rakna": "Huvudräkning", "memory": "Memory", "prickar": "Räkna prickarna", "stader": "Huvudstäder", "sudoku": "Mini-sudoku", "siffer": "Sifferminne"};
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL).catch(()=>{})).then(()=>self.skipWaiting()))});
@@ -36,7 +36,7 @@ async function onPush(){
  let shown=0;const now=Date.now();
  const rem=(await iget('rem'))||[],done=(await iget('remDone'))||{};
  const hls=(await iget('hls'))||[];
- for(const r of rem){const k=r.id+'@'+r.t;if(r.hl&&r.t<=now+30000&&r.t>now-3600000&&!done[k]){done[k]=1;const h=hls.find(x=>x.id===r.hl);if(h){const day=hlDaySw(h.rt),left=h.it.filter(x=>x[1]!==day).length;if(left>0){await show('Hjälplista',r.k==='h'?h.on+'s "'+h.t+'" är inte klar: '+left+(left===1?' punkt':' punkter')+' kvar':h.t+': '+left+(left===1?' punkt':' punkter')+' kvar',k,'list');shown++}}continue}
+ for(const r of rem){const k=r.id+'@'+r.t;if(r.hl&&r.t<=now+30000&&r.t>now-3600000&&!done[k]){done[k]=1;const h=hls.find(x=>x.id===r.hl);if(h){const day=hlDaySw(h.rt),left=h.it.filter(x=>x[1]!==day).length;if(r.hi){const dn=(h.it.find(x=>x[0]===r.hi)||[])[1]===day;if(!dn){await show('Hjälplista',h.t+': '+(r.it||'en punkt'),k,'list');shown++}continue}if(left>0){await show('Hjälplista',r.k==='h'?h.on+'s "'+h.t+'" är inte klar: '+left+(left===1?' punkt':' punkter')+' kvar':h.t+': '+left+(left===1?' punkt':' punkter')+' kvar',k,'list');shown++}}continue}
   if(r.t<=now+30000&&r.t>now-3600000&&!done[k]){done[k]=1;const w=r.m>=1440?'om '+r.m/1440+' dag':r.m>=60?'om '+r.m/60+' tim':r.m?'om '+r.m+' min':'nu';await show('Påminnelse',r.title+', '+w,k,'kal');shown++}}
  Object.keys(done).forEach(k=>{if(+k.split('@')[1]<now-86400000*3)delete done[k]});await iset('remDone',done);
  const id=await iget('id');

@@ -2402,7 +2402,7 @@ var qrcode = function() {
 }));
 </script>
 <script>'use strict';
-const VER='1.4';
+const VER='1.5';
 const API_DEFAULT='https://familjeportalen.skyttegrupp-ec.workers.dev';
 const APP_URL_DEFAULT='https://ryberg-hv.github.io/familjeportalen/';
 const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
@@ -2431,8 +2431,8 @@ const ico=(n,s)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const LOGO='<svg class="logo" viewBox="0 0 240 240" aria-hidden="true"><defs><path id="hrt" d="M0 17C-26-2-22-26 0-12C22-26 26-2 0 17Z"/></defs><g stroke="#2B3A4A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="224" height="224" rx="54" fill="#FBF7F0"/><path d="M42 118L120 50 198 119 193 200Q120 210 47 201Z" fill="#A8DDB5"/><path d="M34 122L120 44 206 123" fill="none" stroke-width="8"/><use href="#hrt" transform="translate(103 144) rotate(-18) scale(1.45)" fill="#F26B5E"/><use href="#hrt" transform="translate(140 158) rotate(18) scale(1.45)" fill="#8EC5FC"/></g></svg>';
 /* ---------- lagring ---------- */
 let DB=null;const LSK='fp_db_v1';
-const newDB=()=>({v:1,me:null,pin:null,set:{lock:true,api:'',app:'',push:false,sort:'namn'},people:{},groups:[],pend:{},sent:{},ev:[],ls:[],ml:[],pr:[],rec:[],pan:{items:[]},chal:[],out:[],since:0,reg:false,shown:{}});
-function loadDB(){try{DB=JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){DB=null}if(DB){const n=newDB();Object.keys(n).forEach(k=>{if(DB[k]===undefined)DB[k]=n[k]});Object.keys(n.set).forEach(k=>{if(DB.set[k]===undefined)DB.set[k]=n.set[k]})}}
+const newDB=()=>({v:1,me:null,pin:null,set:{lock:true,api:'',app:'',push:false,sort:'namn',gl:{on:true,snd:true,vib:true,tts:false},glt:{},gls:0,gld:0},people:{},groups:[],pend:{},sent:{},ev:[],ls:[],ml:[],pr:[],rec:[],pan:{items:[]},chal:[],out:[],since:0,reg:false,shown:{}});
+function loadDB(){try{DB=JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){DB=null}if(DB){const oldUser=!!(DB.me&&DB.set&&!DB.set.gl);const n=newDB();Object.keys(n).forEach(k=>{if(DB[k]===undefined)DB[k]=n[k]});Object.keys(n.set).forEach(k=>{if(DB.set[k]===undefined)DB.set[k]=n.set[k]});if(oldUser){DB.set.gl={on:false,snd:true,vib:true,tts:false};DB.set.gld=1;try{localStorage.setItem(LSK,JSON.stringify(DB))}catch(e){}}}}
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,150)};
 function saveNow(){clearTimeout(saveT);try{localStorage.setItem(LSK,JSON.stringify(DB))}catch(e){toast('Lagringen är full. Ta bort filer eller gammal data.')}}
 window.addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
@@ -2810,10 +2810,11 @@ function openList(id){
   const row=i=>{const dn=iDone(o,i);return'<div class="row" style="padding:'+(hl?'12px 0':'6px 0')+';border-bottom:1.5px dashed #cfc6b0"><input type="checkbox" class="cbx" data-i="'+i.id+'" '+(dn?'checked':'')+(ed?'':' disabled')+(hl?' style="width:36px;height:36px;flex:none"':'')+'><span class="sp" data-t="'+i.id+'" style="font-size:'+(hl?'25px;font-family:var(--hand);line-height:1.15':'18px')+';'+(dn?'text-decoration:line-through;color:var(--mut)':'')+';cursor:'+(ed?'pointer':'default')+'">'+esc(i.x)+(i.nt?'<div style="font-family:var(--font);white-space:pre-wrap;font-size:'+(hl?'18px;color:var(--ink)':'14px;color:var(--mut)')+';line-height:1.25;margin-top:2px">'+esc(i.nt)+'</div>':'')+(hl&&i.at?'<div class="small" style="font-family:var(--font);color:var(--mut)">🔔 '+esc(i.at)+(i.au&&i.au!==me()?' · '+esc(pName(i.au)):'')+'</div>':'')+(hl&&dn&&i.cb&&i.cb!==me()?'<div class="small mut" style="font-family:var(--font)">Klart av '+esc(pName(i.cb))+'</div>':'')+'</span>'+(ed?'<button class="ib" data-x="'+i.id+'" style="width:34px;height:34px;border-color:#cfc6b0" aria-label="Ta bort">'+ico('x',16)+'</button>':'')+'</div>'};
   over('<div style="padding:12px 12px 120px;flex:1"><div class="row" style="margin-bottom:6px"><button class="ib" id="lb" aria-label="Tillbaka">'+ico('l')+'</button><h2 class="sp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(o.t)+'</h2><button class="ib" id="lm" aria-label="Meny">'+ico('dots')+'</button></div>'+
   '<div class="small mut" style="margin-bottom:8px">'+(own?(o.sh&&o.sh.length?'Delad med '+o.sh.map(s=>esc(s.n)+' ('+({l:'läsa',k:'kommentera',r:'redigera'})[s.p]+')').join(', '):'Bara jag ser den här'):'Delad av '+esc(pName(o.owner))+' · du kan '+({l:'läsa',k:'läsa och kommentera',r:'redigera och kommentera'})[permOf(o)])+'</div>'+
-  (hl?'<div class="b card" style="background:'+(it.length&&nd===it.length?'#BDEBC8':'#FFE08A')+';border-width:4px;text-align:center"><div class="hand" style="font-size:30px">'+(it.length&&nd===it.length?'✔ Klart för idag!':nd+' av '+it.length+' klara')+'</div><div class="small" style="font-weight:600">Hjälplista · nollställs kl '+esc(o.hl.rt||'03:00')+'</div></div>':'')+'<div class="b card" style="'+(hl?'border-width:4px;background:#FFF6D6':'')+'">'+(open.length?open.map(row).join(''):'<div class="mut small" style="padding:8px 0">Inget kvar att göra</div>')+(done.length?'<div class="small mut" style="margin-top:8px">Klara</div>'+done.map(row).join(''):'')+'</div>'+
+  (hl?'<div class="b card" style="background:'+(it.length&&nd===it.length?'#BDEBC8':'#FFE08A')+';border-width:4px;text-align:center"><div class="hand" style="font-size:30px">'+(it.length&&nd===it.length?'✔ Klart för idag!':nd+' av '+it.length+' klara')+'</div><div class="small" style="font-weight:600">Hjälplista · nollställs kl '+esc(o.hl.rt||'03:00')+'</div>'+('speechSynthesis' in window?'<button class="btn sm" id="glr" style="margin-top:8px">Läs upp</button>':'')+'</div>':'')+'<div class="b card" style="'+(hl?'border-width:4px;background:#FFF6D6':'')+'">'+(open.length?open.map(row).join(''):'<div class="mut small" style="padding:8px 0">Inget kvar att göra</div>')+(done.length?'<div class="small mut" style="margin-top:8px">Klara</div>'+done.map(row).join(''):'')+'</div>'+
   '<h3 style="margin:14px 0 6px">Kommentarer</h3>'+((o.cm||[]).length?o.cm.map(c=>'<div class="cm"><div class="small mut">'+esc(c.u===me()?'Du':c.n)+' · '+new Date(c.t).toLocaleString('sv-SE',{dateStyle:'short',timeStyle:'short'})+'</div>'+esc(c.x)+'</div>').join(''):'<div class="small mut">Inga kommentarer än.</div>')+'</div>'+
   '<div style="position:sticky;bottom:0;background:var(--paper);border-top:2.5px solid var(--ink);padding:8px 12px calc(10px + env(safe-area-inset-bottom))">'+(ed?'<div class="row" style="margin-bottom:6px"><input class="f" id="li" placeholder="Lägg till i listan" maxlength="100"><button class="btn pri" id="la" style="min-width:56px">'+ico('plus',22)+'</button></div>':'')+(cm?'<div class="row"><input class="f" id="lc" placeholder="Skriv en kommentar" maxlength="300"><button class="btn sun" id="lcs" style="min-width:56px">'+ico('check',22)+'</button></div>':'')+'</div>',()=>{});
   $('#lb').onclick=closeOver;
+  if($('#glr'))$('#glr').onclick=()=>glReadList(o);
   const mut=async fn=>{fn(o);await saveObj('l',o);draw()};
   $$('#over [data-i]').forEach(c=>c.onchange=()=>mut(o=>{const i=o.items.find(x=>x.id===c.dataset.i);if(o.hl){i.dd=c.checked?hlDay(o):'';i.cb=c.checked?me():''}else i.d=c.checked}));
   $$('#over [data-x]').forEach(c=>c.onclick=()=>mut(o=>{o.items=o.items.filter(x=>x.id!==c.dataset.x)}));
@@ -3110,6 +3111,113 @@ function gSheet(g){const pb=(DB.pb||{})[g.id];sheet('<h2>'+esc(g.n)+'</h2><p cla
  $('#g1').onclick=async()=>{closeSheet();await sleep(260);await playGame(g,{});refresh()};
  $('#g2').onclick=()=>{const ps=people();if(!ps.length){sheet('<h2>Utmana någon</h2><p>Du behöver först koppla en person under Inställningar.</p><button class="btn blk" onclick="closeSheet()">Stäng</button>');return}sheet('<h2>Vem vill du utmana i '+esc(g.n)+'?</h2>'+ps.map(p=>'<button class="btn blk" data-u="'+p.u+'" style="margin-bottom:8px;justify-content:flex-start">'+esc(p.n)+'</button>').join('')+'<div class="small mut">Ni har 24 timmar på er.</div>');$$('#sheet [data-u]').forEach(b=>b.onclick=async()=>{closeSheet();const ch=cNew(g,b.dataset.u);toast('Utmaning skickad till '+pName(b.dataset.u));await sleep(260);cPlay(ch)})}}
 
+/* Glenn: hjälpfiguren. Kaffekopp som går, vinkar, knackar, pratar (telefonens uppläsning) och visar var notiser kommer ifrån. */
+const GL=()=>{if(!DB.set.gl)DB.set.gl={on:false,snd:true,vib:true,tts:false};if(!DB.set.glt)DB.set.glt={};return DB.set.gl};
+const GLCSS=`#glenn{position:fixed;left:6px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:130;display:none;align-items:flex-end;gap:2px;pointer-events:none;max-width:calc(100vw - 12px)}
+#glenn.on{display:flex}
+#glenn .gfig{width:104px;height:122px;flex:none;filter:drop-shadow(0 3px 0 rgba(43,58,74,.18))}
+#glenn.walkin .gfig{animation:gIn 1.1s ease-out both}
+#glenn.walkout .gfig{animation:gOut .9s ease-in both}
+#glenn.walkout .gbub{opacity:0;transition:opacity .2s}
+@keyframes gIn{from{transform:translateX(-140px)}to{transform:none}}
+@keyframes gOut{from{transform:none}to{transform:translateX(-160px)}}
+#glenn .gbub{pointer-events:auto;background:#fff;border:2.5px solid var(--ink);border-radius:18px 16px 18px 6px;padding:10px 12px;margin-bottom:46px;max-width:min(262px,calc(100vw - 196px));box-shadow:3px 4px 0 var(--ink);font:19px/1.2 var(--hand);color:var(--ink);animation:gPop .25s ease-out both}
+#glenn .gbub:empty{display:none}
+#glenn .gbub .gb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#glenn .gbub .gb button{font:17px var(--hand);padding:6px 12px;border:2.5px solid var(--ink);border-radius:12px;background:#CFEFD6;color:var(--ink);min-height:38px}
+#glenn .gbub .gb button.alt{background:#fff}
+@keyframes gPop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.gfig .gst path{animation:gSteam 2.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+.gfig .gst path:nth-child(2){animation-delay:-.8s}.gfig .gst path:nth-child(3){animation-delay:-1.5s}
+@keyframes gSteam{from{transform:translateX(-3px) scaleY(.92);opacity:.55}to{transform:translateX(3px) scaleY(1.06);opacity:1}}
+.gfig .gey{animation:gBlink 4.6s infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes gBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.gfig .gopen{display:none}.gfig.talk .gopen,.gfig.knock .gopen{display:block}.gfig.talk .gsm,.gfig.knock .gsm{display:none}
+.gfig.talk .gopen{animation:gTalk .22s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}
+@keyframes gTalk{from{transform:scaleY(.55)}to{transform:scaleY(1.15)}}
+.gfig .gal{transform-box:view-box;transform-origin:-52px 120px}
+.gfig.wave .gal{animation:gWave .55s ease-in-out infinite alternate}
+@keyframes gWave{from{transform:rotate(125deg)}to{transform:rotate(155deg)}}
+.gfig.knock .gal{animation:gKnock .24s ease-in-out infinite alternate}
+@keyframes gKnock{from{transform:rotate(104deg)}to{transform:rotate(86deg)}}
+.gfig .gll,.gfig .glr{transform-box:view-box}
+.gfig .gll{transform-origin:-17px 186px}.gfig .glr{transform-origin:17px 186px}
+.gfig.walk .gll{animation:gStep .5s ease-in-out infinite alternate}
+.gfig.walk .glr{animation:gStep .5s ease-in-out infinite alternate-reverse}
+@keyframes gStep{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+.gfig.walk .gbod{animation:gBob .5s ease-in-out infinite alternate}
+@keyframes gBob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.gfig.hop .gbod{animation:gHop .45s ease-out 2}
+@keyframes gHop{0%{transform:none}40%{transform:translateY(-16px)}100%{transform:none}}
+.gfig .gknk{display:none}.gfig.knock .gknk{display:block;animation:gKl .24s ease-in-out infinite alternate}
+@keyframes gKl{from{opacity:.2}to{opacity:1}}
+.glhl{outline:4px solid #F2A600!important;outline-offset:2px;border-radius:12px;animation:glP .9s ease-in-out infinite alternate}
+@keyframes glP{from{outline-color:#F2A600}to{outline-color:#E8736C}}
+#root.gsh{animation:gShake .38s linear 1}
+@keyframes gShake{0%,100%{transform:none}15%{transform:translate(-3px,1px)}30%{transform:translate(3px,-1px)}45%{transform:translate(-3px,0)}60%{transform:translate(2px,1px)}75%{transform:translate(-2px,-1px)}}
+@media (prefers-reduced-motion:reduce){#glenn .gfig,.gfig *{animation:none!important}#root.gsh{animation:none}}`;
+const glLimb=(id,d,w,c)=>'<use href="#'+id+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"/>';
+function glSvg(){return '<svg class="gfig" id="gfig" viewBox="-112 -22 224 276" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>'+
+'<path id="gLL" d="M-17 186 q-3 22 -5 40"/><path id="gLR" d="M17 186 q3 22 5 40"/><path id="gAR" d="M52 116 q38 -2 38 24 q0 20 -38 16"/><path id="gAL" d="M-52 122 q-24 16 -28 38"/></defs>'+
+'<g class="gbod">'+
+'<g class="gst" stroke="#9FB3C8" stroke-width="4" fill="none" stroke-linecap="round"><path d="M-24 60 q-14 -12 -2 -24 q12 -12 0 -24 q-10 -10 -2 -20"/><path d="M0 58 q14 -14 2 -28 q-12 -12 0 -26 q10 -10 2 -22"/><path d="M24 60 q-12 -10 0 -22 q12 -12 2 -24 q-8 -8 0 -16"/></g>'+
+'<g class="gll">'+glLimb('gLL','',13,'#2B3A4A')+glLimb('gLL','',6.5,'#CFEFD6')+'<path d="M-22 222 q-18 0 -22 14 h38 q4 -10 -16 -14z" fill="#8EC5FC" stroke="#2B3A4A" stroke-width="3" stroke-linejoin="round"/></g>'+
+'<g class="glr">'+glLimb('gLR','',13,'#2B3A4A')+glLimb('gLR','',6.5,'#CFEFD6')+'<path d="M22 222 q18 0 22 14 h-38 q-4 -10 16 -14z" fill="#8EC5FC" stroke="#2B3A4A" stroke-width="3" stroke-linejoin="round"/></g>'+
+glLimb('gAR','',13,'#2B3A4A')+glLimb('gAR','',6.5,'#CFEFD6')+
+'<g stroke="#2B3A4A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M-56 82 q-2 86 18 104 q38 14 76 0 q20 -18 18 -104 z" fill="#CFEFD6"/><ellipse cx="0" cy="82" rx="56" ry="11" fill="#fff"/><ellipse cx="0" cy="83" rx="47" ry="7.5" fill="#4A2C1B" stroke="none"/><path d="M-26 82 q10 -3 20 -1" stroke="#8B5A3C" stroke-width="2" fill="none"/>'+
+'<g class="gey"><circle cx="-17" cy="118" r="6" fill="#2B3A4A" stroke="none"/><circle cx="17" cy="118" r="6" fill="#2B3A4A" stroke="none"/><circle cx="-15" cy="116" r="2" fill="#fff" stroke="none"/><circle cx="19" cy="116" r="2" fill="#fff" stroke="none"/></g>'+
+'<circle cx="-34" cy="136" r="6" fill="#F5C4B3" stroke="none"/><circle cx="34" cy="136" r="6" fill="#F5C4B3" stroke="none"/>'+
+'<path class="gsm" d="M-18 138 q18 20 36 0" fill="none" stroke-width="3.5"/><path class="gopen" d="M-14 136 q14 16 28 0 q-14 -5 -28 0 z" fill="#fff"/>'+
+'<circle cx="51" cy="156" r="9" fill="#CFEFD6"/>'+
+'<g transform="translate(-42,160)"><path d="M0 8 q-9 -14 -17 -6 q-3 10 17 22 q20 -12 17 -22 q-8 -8 -17 6 z" fill="#E8736C" stroke-width="2" transform="rotate(-18) scale(.7)"/><path d="M0 8 q-9 -14 -17 -6 q-3 10 17 22 q20 -12 17 -22 q-8 -8 -17 6 z" fill="#8EC5FC" stroke-width="2" transform="translate(11,9) rotate(14) scale(.7)"/></g></g>'+
+'<g class="gal">'+glLimb('gAL','',13,'#2B3A4A')+glLimb('gAL','',6.5,'#CFEFD6')+'<circle cx="-80" cy="162" r="10" fill="#CFEFD6" stroke="#2B3A4A" stroke-width="3"/></g>'+
+'<g class="gknk" stroke="#8EC5FC" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M-106 112 q-8 -8 0 -18"/><path d="M-100 124 q-16 -14 0 -34"/></g></g></svg>'}
+let glT=0,glBusy=false,glVis=false,glRead=0,glTok=0;
+function glEnsure(){let e=$('#glenn');if(!e){const st=document.createElement('style');st.textContent=GLCSS;document.head.appendChild(st);e=document.createElement('div');e.id='glenn';e.innerHTML=glSvg()+'<div class="gbub" role="status" aria-live="polite"></div>';document.body.appendChild(e)}return e}
+const glPose=p=>{const f=$('#gfig');if(f)f.setAttribute('class','gfig'+(p?' '+p:''))};
+function glWalkIn(cb){const e=glEnsure();if(glVis){cb&&cb();return}glVis=true;const tk=++glTok;e.classList.remove('walkout');e.classList.add('on','walkin');glPose('walk');setTimeout(()=>{if(tk!==glTok)return;e.classList.remove('walkin');glPose('wave');cb&&cb()},1100)}
+function glHide(){clearTimeout(glT);glTok++;try{speechSynthesis.cancel()}catch(e){}glRead++;glHl(null);const e=$('#glenn');if(e&&!glVis&&e.classList.contains('on')){e.classList.remove('on','walkin','walkout');return}if(!e||!glVis)return;glVis=false;glPose('walk');e.classList.add('walkout');$('#glenn .gbub').innerHTML='';setTimeout(()=>{if(!glVis){e.classList.remove('on','walkout','walkin')}},950)}
+function glHl(sel){$$('.glhl').forEach(x=>x.classList.remove('glhl'));if(sel){const x=typeof sel==='string'?$(sel):sel;if(x){x.classList.add('glhl');try{x.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}}}
+function glTalk(on){const f=$('#gfig');if(!f)return;f.classList.toggle('talk',!!on);if(on)f.classList.remove('wave');else if(glVis&&!f.classList.contains('knock'))f.classList.add('wave')}
+function glSpeak(t,force,done){if(!('speechSynthesis' in window)||(!force&&!GL().tts)){done&&done();return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' '));u.lang='sv-SE';const v=(speechSynthesis.getVoices()||[]).find(v=>/^sv/i.test(v.lang));if(v)u.voice=v;u.pitch=1.2;u.rate=.95;u.onstart=()=>glTalk(true);u.onend=u.onerror=()=>{glTalk(false);done&&done()};speechSynthesis.speak(u)}catch(e){done&&done()}}
+function glSay(html,o){o=o||{};glEnsure();glWalkIn(()=>{const b=$('#glenn .gbub');b.innerHTML='<div>'+html+'</div>'+((o.btns&&o.btns.length)?'<div class="gb">'+o.btns.map((x,i)=>'<button data-i="'+i+'" class="'+(x.alt?'alt':'')+'">'+esc(x.l)+'</button>').join('')+'</div>':'');(o.btns||[]).forEach((x,i)=>{b.querySelector('[data-i="'+i+'"]').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}x.f&&x.f()}});clearTimeout(glT);if(o.ttl)glT=setTimeout(glHide,o.ttl);if(o.hl!==undefined)glHl(o.hl);if(o.speak!==false)glSpeak(o.say||html,false)})}
+let glAc=null;
+function glKnockSound(){if(!GL().snd)return;try{glAc=glAc||new (window.AudioContext||window.webkitAudioContext)();const ac=glAc;if(ac.state==='suspended')ac.resume();const t0=ac.currentTime+.02;[0,.21,.42].forEach(dt=>{const t=t0+dt,n=ac.createBuffer(1,Math.floor(ac.sampleRate*.09),ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=ac.createBufferSource();s.buffer=n;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=2100;f.Q.value=1.1;const g=ac.createGain();g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);s.connect(f);f.connect(g);g.connect(ac.destination);s.start(t);const o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(330,t);o.frequency.exponentialRampToValueAtTime(130,t+.09);const g2=ac.createGain();g2.gain.setValueAtTime(.55,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g2);g2.connect(ac.destination);o.start(t);o.stop(t+.12)})}catch(e){}}
+function glKnock(cb){glEnsure();glWalkIn(()=>{glPose('knock');glKnockSound();const r=$('#root');if(r){r.classList.remove('gsh');void r.offsetWidth;r.classList.add('gsh')}if(GL().vib&&navigator.vibrate)try{navigator.vibrate([30,90,30,90,30])}catch(e){}setTimeout(()=>{glPose('wave');cb&&cb()},900)})}
+/* Visa mig */
+function glShow(x){if(!x)return;glHide();if(x.k==='e'&&DB.ev.find(e=>e.id===x.oid)){if(x.d){try{CAL.anchor=new Date(x.d+'T00:00:00')}catch(e){}}go('kal');setTimeout(()=>{try{evView(x.oid,x.d||undefined)}catch(e){}},250)}else if(x.k==='l'&&DB.ls.find(l=>l.id===x.oid)){go('list');setTimeout(()=>{try{openList(x.oid)}catch(e){}},250)}else go(x.tab||'kal')}
+async function glLog(){try{return (await idbGet('kv','nlog'))||[]}catch(e){return[]}}
+async function glHistory(){const L=(await glLog()).slice().reverse();if(!L.length){sheet('<h2>Vad har hänt?</h2><p>Inget nytt än. När du får en notis hamnar den här.</p><button class="btn blk" onclick="closeSheet()">Stäng</button>');return}
+ sheet('<h2>Vad har hänt?</h2><div style="max-height:56dvh;overflow:auto">'+L.map((n,i)=>'<div class="b card" style="margin-bottom:8px"><div class="small mut">'+new Date(n.at).toLocaleString('sv-SE',{dateStyle:'short',timeStyle:'short'})+' · '+esc(n.t)+'</div><div style="font-size:17px">'+esc(n.b)+'</div>'+((n.k==='e'||n.k==='l')?'<button class="btn sm" data-gi="'+i+'" style="margin-top:6px">Visa mig</button>':'')+'</div>').join('')+'</div><button class="btn blk" onclick="closeSheet()">Stäng</button>');
+ $$('#sheet [data-gi]').forEach(b=>b.onclick=()=>{const n=L[+b.dataset.gi];closeSheet(true);glShow(n)})}
+async function glCheckNotes(){if(!DB||!DB.me||!GL().on||glBusy)return;const lk=$('#lock');if(lk&&lk.style.display&&lk.style.display!=='none')return;let pend=null;try{pend=await idbGet('kv','npend');if(pend)await idbDel('kv','npend')}catch(e){}
+ const L=await glLog(),fresh=L.filter(n=>n.at>(DB.set.gls||0));
+ if(pend){DB.set.gls=Date.now();save();const short=String(pend.b||'').slice(0,120);glKnock(()=>glSay('Du kom hit från en notis:<br><b>'+esc(short)+'</b>',{say:'Du kom hit från en notis. '+short,btns:[{l:'Visa mig',f:()=>glShow(pend)},{l:'Vad har hänt?',alt:1,f:()=>{glHide();glHistory()}},{l:'Okej',alt:1,f:glHide}]}));return}
+ if(fresh.length){DB.set.gls=Date.now();save();const last=fresh[fresh.length-1];glKnock(()=>glSay((fresh.length>1?'Du har '+fresh.length+' nyheter. Senast:':'Det här är nytt:')+'<br><b>'+esc(String(last.b).slice(0,110))+'</b>',{say:(fresh.length>1?'Du har '+fresh.length+' nyheter. Senast: ':'Det här är nytt: ')+last.b,btns:[{l:'Visa mig',f:()=>glShow(last)},{l:'Vad har hänt?',alt:1,f:()=>{glHide();glHistory()}},{l:'Okej',alt:1,f:glHide}]}))}}
+/* Rundtur */
+const GLTOUR=[
+ {tab:'kal',hl:'#fab',t:'Det här är <b>Kalender</b>. Tryck på plusknappen för att lägga till en händelse eller en period. Händelser kan upprepas, till exempel varannan vecka.'},
+ {tab:'list',hl:'#fab',t:'<b>Listor</b> är till att göra och att handla. Varje punkt kan få en notering, och du kan dela en lista så att andra hjälper dig.'},
+ {tab:'list',hl:'#fab',t:'En <b>Hjälplista</b> är för dagliga rutiner. Den nollställs varje natt och kan påminna dig med en notis. Jag kan också läsa upp den.'},
+ {tab:'mat',t:'I <b>Matlista</b> planerar ni veckans mat. Rätterna kan jämföras med skafferiet, så ser du vad som saknas.'},
+ {tab:'skaf',t:'<b>Skafferiet</b> visar vad ni har hemma. Tryck på plus eller minus när något tar slut eller kommer hem.'},
+ {tab:'utm',t:'I <b>Utmaningen</b> finns små spel. Utmana någon i familjen!'},
+ {tab:'inst',hl:'#sc1',t:'Här i <b>Inställningar</b> kopplar du ihop dig med familjen. Tryck på <b>Scanna kod</b> och scanna deras kod. Ni måste båda godkänna.'},
+ {tab:'inst',hl:'#glsec',t:'Och här kan du stänga av mig, mitt ljud, min vibration och min röst. Du kan också träffa mig igen.'}];
+function glTour(i){glBusy=true;i=i||0;const s=GLTOUR[i];if(!s){glBusy=false;DB.set.gld=1;save();glSay('Det var allt! Jag finns här om du vill ha hjälp.',{btns:[{l:'Tack Glenn',f:glHide}],ttl:7000});return}
+ go(s.tab);setTimeout(()=>{glSay(s.t,{hl:s.hl||null,btns:[{l:i?'Nästa':'Visa mig',f:()=>glTour(i+1)}].concat(i?[{l:'Tillbaka',alt:1,f:()=>glTour(i-1)}]:[]).concat([{l:'Avsluta',alt:1,f:()=>{glBusy=false;DB.set.gld=1;save();glHide()}}])})},400)}
+function glOffer(){if(!GL().on||DB.set.gld)return;glBusy=true;glKnock(()=>glSay('Hej! Jag heter <b>Glenn</b>. Jag hjälper dig att hitta i appen. Ska jag visa dig runt?',{btns:[{l:'Ja tack',f:()=>glTour(0)},{l:'Inte nu',alt:1,f:()=>{glBusy=false;DB.set.gld=1;save();glHide()}},{l:'Stäng av Glenn',alt:1,f:()=>{glBusy=false;GL().on=false;DB.set.gld=1;save();glHide()}}]}))}
+const GLTIPS={kal:'Tips: dra åt sidan för att byta flik. I kalendern byter du period genom att dra uppåt eller nedåt.',list:'Tips: tryck på en punkt för att skriva en notering. Kryssa i Hjälplista för en daglig rutin.',mat:'Tips: lägg rätterna i receptbanken, så kan du återanvända dem.',skaf:'Tips: plus och minus ändrar saldot. Tryck på namnet för att ändra varan.',utm:'Tips: spela och jämför resultat med någon i familjen.',inst:'Tips: koppla ihop er med Scanna kod, och gör en säkerhetskopia ibland.'};
+function glTip(t){if(!DB||!DB.me||!GL().on||glBusy||!DB.set.gld||!GLTIPS[t])return;if(DB.set.glt[t])return;DB.set.glt[t]=1;save();setTimeout(()=>{if(TAB!==t||glBusy||sheetOpen)return;glSay(GLTIPS[t],{ttl:9000,btns:[{l:'Okej',f:glHide}]})},900)}
+/* Läs upp hjälplista */
+function glReadList(o){if(!('speechSynthesis' in window)){toast('Telefonen kan inte läsa upp här');return}const my=++glRead;glEnsure();const it=o.items||[];const parts=['Hjälplistan '+o.t+'.'].concat(it.map(i=>(iDone(o,i)?'Klart: ':'Att göra: ')+i.x+(i.nt?'. '+i.nt:'')));if(!it.length)parts.push('Listan är tom.');
+ glSay('Jag läser upp <b>'+esc(o.t)+'</b>…',{speak:false,btns:[{l:'Stopp',f:()=>{glRead++;glHide()}}]});let k=0;const next=()=>{if(my!==glRead)return;if(k>=parts.length){glSay('Det var hela listan.',{speak:false,ttl:4000,btns:[{l:'Okej',f:glHide}]});return}glSpeak(parts[k++],true,()=>setTimeout(next,350))};setTimeout(next,1300)}
+/* Inställningar */
+const GLSET=()=>'<h3 style="margin:14px 0 6px">Glenn</h3><div class="b card" id="glsec"><div class="small mut" style="margin-bottom:6px">Glenn är en hjälpsam kaffekopp som visar dig runt och berättar var notiser kommer ifrån.</div>'+[['glg','on','Glenn visar sig'],['gls','snd','Knackljud (när appen är öppen)'],['glv','vib','Vibration vid knackning'],['glt','tts','Glenn pratar (telefonens uppläsning)']].map(([i,k,l])=>'<div class="row" style="padding:6px 0"><span class="sp">'+l+'</span><span class="tg '+(GL()[k]?'on':'')+'" id="'+i+'" role="switch" aria-checked="'+!!GL()[k]+'"></span></div>').join('')+'<div class="row" style="margin-top:6px"><button class="btn sm sp" id="glm">Träffa Glenn</button><button class="btn sm sp" id="glh">Vad har hänt?</button></div></div>';
+function glBind(){const m={glg:'on',gls:'snd',glv:'vib',glt:'tts'};Object.keys(m).forEach(i=>{const el=$('#'+i);if(!el)return;el.onclick=()=>{const g=GL(),k=m[i];g[k]=!g[k];save();el.classList.toggle('on',g[k]);el.setAttribute('aria-checked',!!g[k]);if(k==='on'&&!g.on)glHide();if(k==='on'&&g.on){DB.set.gld=DB.set.gld||1;save();glSay('Hej! Jag är tillbaka.',{ttl:4000})}if(k==='tts'&&g.tts)glSay('Nu pratar jag med dig.',{ttl:4000,speak:true});if(k==='snd'&&g.snd){glKnockSound()}}});
+ const a=$('#glm');if(a)a.onclick=()=>{GL().on=true;save();const e=$('#glg');if(e){e.classList.add('on')}glTour(0)};const h=$('#glh');if(h)h.onclick=glHistory}
+function glInit(){if(!DB||!DB.me)return;glEnsure();if(!GL().on)return;if(!DB.set.gld){setTimeout(glOffer,1400);return}setTimeout(glCheckNotes,1200)}
+
 /* ---------- Inställningar, start, lås ---------- */
 let TAB='kal',deferredPrompt=null,hiddenAt=0;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -3134,7 +3242,7 @@ function iosGuide(){
 function setFab(fn){const f=$('#fab');if(!f)return;if(!fn){f.style.display='none';f.onclick=null}else{f.style.display='flex';f.onclick=fn}}
 function render(){setFab(null);({kal:renderKal,list:renderListor,mat:renderMat,skaf:renderPantry,utm:renderUtm,inst:renderSet})[TAB]();tabBadges()}
 function refresh(soft){if(!DB||!DB.me||!$('#view'))return;if(soft&&(sheetOpen||overOpen)){tabBadges();return}if(overOpen)return;const st=$('#view').scrollTop;render();$('#view').scrollTop=st}
-function go(t){TAB=t;closeSheet(true);if(overOpen)closeOver();render();$('#view').scrollTop=0;$$('#tabbar .tab').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.style.background=b.dataset.t===t?TCOL[t]:''})}
+function go(t){TAB=t;closeSheet(true);if(overOpen)closeOver();render();$('#view').scrollTop=0;$$('#tabbar .tab').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.style.background=b.dataset.t===t?TCOL[t]:''});try{glTip(t)}catch(e){}}
 const TABS=[['kal','Kalender','cal'],['list','Listor','list'],['mat','Matlista','fork'],['skaf','Skafferiet','basket'],['utm','Utmaning','trophy'],['inst','Inställn.','gear']],TCOL={kal:'#FFD9D3',list:'#C9F0DE',mat:'#E8DDF8',skaf:'#FFF0B8',utm:'#D6EAFD',inst:'#E6E0F5'};
 function tabBadges(){const nP=Object.keys(DB.pend).length,nC=DB.chal.filter(c=>c.b===me()&&!c.r[me()]&&!cOver(c)).length;const set=(t,n)=>{const b=$('#tabbar [data-t="'+t+'"]');if(!b)return;let d=b.querySelector('.bdg');if(n){if(!d){d=document.createElement('span');d.className='bdg';b.appendChild(d)}d.textContent=n}else if(d)d.remove()};set('inst',nP);set('utm',nC)}
 function mount(){
@@ -3153,10 +3261,11 @@ function renderSet(){
  '<h3 style="margin:14px 0 6px">Appen</h3><div class="b card"><div class="row" style="padding:4px 0"><span class="sp">Appspärr med PIN</span><span class="tg '+(DB.set.lock?'on':'')+'" id="tl" role="switch" aria-checked="'+!!DB.set.lock+'"></span></div><div class="small mut">Av = du litar på telefonens egen låsning. PIN-koden behövs ändå för säkerhetskopian.</div><button class="btn sm blk" id="cp2" style="margin-top:8px">Byt PIN</button>'+
  '<div class="row" style="padding:10px 0 4px"><span class="sp">Notiser och påminnelser</span><span class="tg '+(DB.set.push?'on':'')+'" id="tp" role="switch" aria-checked="'+!!DB.set.push+'"></span></div><div class="small mut">Notiser visas även när appen är stängd och beskriver ärendet. Innehållet läses bara på din telefon.</div>'+
  (!isStandalone()?'<button class="btn sm blk" id="ibtn" style="margin-top:8px">Installera appen</button>':'')+'</div>'+
- '<h3 style="margin:14px 0 6px">Säkerhetskopia</h3><div class="b card"><div class="small mut" style="margin-bottom:8px">Filen krypteras med din PIN-kod. Den sparas hos dig och inte på servern. Glömmer du PIN-koden går den inte att öppna.</div><div class="row"><button class="btn sm sp" id="bk1">Spara kopia</button><button class="btn sm sp" id="bk2">Läs in kopia</button></div><input type="file" id="bkf" accept=".fpbackup,application/json" hidden></div>'+
+ GLSET()+'<h3 style="margin:14px 0 6px">Säkerhetskopia</h3><div class="b card"><div class="small mut" style="margin-bottom:8px">Filen krypteras med din PIN-kod. Den sparas hos dig och inte på servern. Glömmer du PIN-koden går den inte att öppna.</div><div class="row"><button class="btn sm sp" id="bk1">Spara kopia</button><button class="btn sm sp" id="bk2">Läs in kopia</button></div><input type="file" id="bkf" accept=".fpbackup,application/json" hidden></div>'+
  '<h3 style="margin:14px 0 6px">Server</h3><div class="b card"><div class="small">'+(NET.ok===true?'<span class="dot" style="background:#7FCFB2"></span> Ansluten':NET.ok===false?'<span class="dot" style="background:#FF8A7A"></span> Ingen kontakt':'<span class="dot" style="background:#ddd"></span> Kontrollerar…')+'</div></div>'+
  '<div class="b card" style="margin-top:14px"><button class="btn red sm blk" id="rm">Radera mitt konto och mina data</button></div><div class="small mut" style="text-align:center;margin:8px 0">Familjeportalen '+VER+'</div>';
  const g=i=>$('#'+i);
+ glBind();
  g('sn').onclick=async()=>{const v=await askText({title:'Mitt namn',value:DB.me.name,max:30});if(v&&v.trim()){DB.me.name=v.trim();save();refresh()}};
  $$('#view [data-ok]').forEach(b=>b.onclick=()=>acceptPend(b.dataset.ok));$$('#view [data-no]').forEach(b=>b.onclick=()=>{delete DB.pend[b.dataset.no];save();refresh()});
  g('sc1').onclick=()=>scanQR(v=>{const o=parseLink(v);o?startLink(o):toast('Koden gick inte att läsa')});
@@ -3202,7 +3311,7 @@ function welcome(){
 let started=false;
 function start(){mount();started=true;go(TAB);swSync();remSync();poll();setInterval(()=>{if(!document.hidden)poll()},12000);setInterval(remCheck,20000);remCheck();
  const sl=sessionStorage.getItem('fp_link');if(sl){sessionStorage.removeItem('fp_link');const o=parseLink(sl);if(o)setTimeout(()=>startLink(o),600)}
- if(!configured()&&TAB!=='inst')setTimeout(()=>toast('Serveradressen saknas. Lägg in den under Inställningar.'),1200)}
+ if(!configured()&&TAB!=='inst')setTimeout(()=>toast('Serveradressen saknas. Lägg in den under Inställningar.'),1200);try{glInit()}catch(e){}}
 let swT=0;function swSync(){clearTimeout(swT);swT=setTimeout(async()=>{if(!DB||!DB.me)return;try{const pe={};Object.keys(DB.people).forEach(u=>pe[u]={n:DB.people[u].n,p:DB.people[u].p});await idbSet('kv','id',{api:base(),uid:DB.me.uid,auth:DB.me.auth,priv:DB.me.priv,people:pe});await idbSet('kv','hls',DB.ls.filter(o=>o.hl).map(o=>({id:o.id,t:o.t,own:o.owner===me(),on:pName(o.owner),rt:o.hl.rt||'03:00',it:(o.items||[]).map(i=>[i.id,i.dd||''])})));await idbSet('kv','known',{e:DB.ev.map(x=>x.id),l:DB.ls.map(x=>x.id),c:DB.chal.map(x=>x.id)});const ns=await idbGet('kv','nsince');await idbSet('kv','nsince',Math.max(ns||0,DB.since||0))}catch(e){}},1000)}
 const _saveNow=saveNow;saveNow=function(){_saveNow();swSync()};
 async function boot(){
@@ -3211,10 +3320,10 @@ async function boot(){
   if(isIOS()&&!isStandalone())setTimeout(()=>{const code=h[1];sheet('<h2>Koppling på iPhone</h2><p>På iPhone har appen på hemskärmen och Safari <b>skilda konton</b>. Koppla i appen på hemskärmen:</p><ol style="padding-left:20px;line-height:1.5"><li>Tryck <b>Kopiera koden</b>.</li><li>Lägg appen på hemskärmen (Dela, sedan Lägg till på hemskärmen) och öppna den därifrån.</li><li>Gå till Inställningar, <b>Klistra in</b>, och klistra in koden.</li></ol><textarea class="f" id="ihq" readonly rows="3" style="font-size:12px">'+esc(code)+'</textarea><div class="row" style="margin-top:10px"><button class="btn pri sp" id="ihc">Kopiera koden</button><button class="btn sp" id="ihx">Fortsätt här</button></div>');$('#ihc').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Koden är kopierad')}catch(e){$('#ihq').select();toast('Markera och kopiera koden ovan')}};$('#ihx').onclick=()=>closeSheet()},900)}
  if(isIOS()&&!isStandalone()&&!h){try{if(!localStorage.getItem('fp_iosg')){localStorage.setItem('fp_iosg','1');setTimeout(iosGuide,1300)}}catch(e){}}
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
- navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='go'){go(e.data.tab||'kal');poll()}});
+ navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='go'){go(e.data.tab||'kal');poll()}if(e.data&&e.data.t==='note'){setTimeout(glCheckNotes,400)}});
  if(!DB||!DB.me){welcome();return}
  if(DB.set.lock&&DB.pin)showLock(start);else start()}
-document.addEventListener('visibilitychange',()=>{if(!DB||!DB.me||!started)return;if(document.hidden)hiddenAt=Date.now();else{if(DB.set.lock&&DB.pin&&hiddenAt&&Date.now()-hiddenAt>120000)showLock(()=>{});poll();remCheck()}});
+document.addEventListener('visibilitychange',()=>{if(!DB||!DB.me||!started)return;if(document.hidden)hiddenAt=Date.now();else{if(DB.set.lock&&DB.pin&&hiddenAt&&Date.now()-hiddenAt>120000)showLock(()=>{});poll();remCheck();setTimeout(glCheckNotes,700)}});
 addEventListener('online',()=>poll());
 document.addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
 boot();
